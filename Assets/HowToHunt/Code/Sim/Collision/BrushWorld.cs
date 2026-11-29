@@ -33,6 +33,10 @@ namespace HowToHunt.Sim.Collision
         Hazard = 1 << 1,
         /// <summary>Not solid: a water volume. Traces pass through; movement slows inside (see InWater).</summary>
         Water = 1 << 2,
+        /// <summary>Ice (owner, 2026-11-29): solid, but you slide on it (little friction or grip).</summary>
+        Ice = 1 << 3,
+        /// <summary>Not solid: a climbing rope's volume. Inside, you climb along your view instead of falling (InVolume).</summary>
+        Climb = 1 << 4,
     }
 
     public interface ICollisionWorld
@@ -40,6 +44,8 @@ namespace HowToHunt.Sim.Collision
         TraceResult TraceBox(Vector3 start, Vector3 end, Vector3 halfExtents);
         /// <summary>Is this point inside a water volume?</summary>
         bool InWater(Vector3 point);
+        /// <summary>Is this point inside a non-solid volume of this kind (water, climbing rope)?</summary>
+        bool InVolume(Vector3 point, SurfaceFlags kind);
     }
 
     public readonly struct Plane3
@@ -219,11 +225,14 @@ namespace HowToHunt.Sim.Collision
         private int _waterCount;
 
         /// <summary>True if the point is inside any water volume (all its planes behind the point).</summary>
-        public bool InWater(Vector3 point)
+        public bool InWater(Vector3 point) => InVolume(point, SurfaceFlags.Water);
+
+        public bool InVolume(Vector3 point, SurfaceFlags kind)
         {
             for (int i = 0; i < _waterCount; i++)
             {
                 Brush b = _water[i];
+                if ((b.Surface & kind) == 0) continue;
                 if (point.X < b.Min.X || point.X > b.Max.X || point.Y < b.Min.Y || point.Y > b.Max.Y || point.Z < b.Min.Z || point.Z > b.Max.Z) continue;
                 bool inside = true;
                 Plane3[] planes = b.Planes;
@@ -236,9 +245,9 @@ namespace HowToHunt.Sim.Collision
 
         public void Add(Brush brush)
         {
-            if ((brush.Surface & SurfaceFlags.Water) != 0)
+            if ((brush.Surface & (SurfaceFlags.Water | SurfaceFlags.Climb)) != 0)
             {
-                // Water isn't solid: kept apart, never traced against.
+                // Water and rope volumes aren't solid: kept apart, never traced against.
                 if (_waterCount == _water.Length) Array.Resize(ref _water, Math.Max(16, _water.Length * 2));
                 _water[_waterCount++] = brush;
                 return;

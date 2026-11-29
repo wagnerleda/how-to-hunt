@@ -66,6 +66,7 @@ namespace HowToHunt.Player
             public float GroundTime;
             public float PushCooldown;
             public float KnockTime;
+            public float RopeCooldown;
             public Vector3 CheckpointFeet;
             public float CheckpointYaw;
             private uint _tick;
@@ -85,6 +86,7 @@ namespace HowToHunt.Player
                 GroundTime = s.GroundTime;
                 PushCooldown = s.PushCooldown;
                 KnockTime = s.KnockTime;
+                RopeCooldown = s.RopeCooldown;
                 _tick = 0;
             }
 
@@ -246,6 +248,7 @@ namespace HowToHunt.Player
             _state.GroundTime = rd.GroundTime;
             _state.PushCooldown = rd.PushCooldown;
             _state.KnockTime = rd.KnockTime;
+            _state.RopeCooldown = rd.RopeCooldown;
             _checkpointFeet = rd.CheckpointFeet;
             _checkpointYaw = rd.CheckpointYaw;
             transform.position = rd.Position;

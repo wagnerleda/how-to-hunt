@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Numerics;
+using HowToHunt.Sim.Collision;
 
 namespace HowToHunt.Sim.Movement
 {
@@ -81,6 +82,8 @@ namespace HowToHunt.Sim.Movement
         public float PushCooldown;
         /// <summary>Seconds left knocked back (a cactus prick): no air control, so the shove carries you off.</summary>
         public float KnockTime;
+        /// <summary>Seconds before a rope can be grabbed again after jumping off one.</summary>
+        public float RopeCooldown;
 
         // Derived/feedback fields (not needed to resume simulation).
         /// <summary>Normal of the surface under or against the player (for surf/feel feedback).</summary>
@@ -90,6 +93,10 @@ namespace HowToHunt.Sim.Movement
         public float LandSpeed;
         /// <summary>Feet in a water volume this tick (slower; splashes instead of footsteps).</summary>
         public bool InWater;
+        /// <summary>What the ground under the player is (ice slides).</summary>
+        public SurfaceFlags GroundSurface;
+        /// <summary>Holding a climbing rope this tick.</summary>
+        public bool OnRope;
 
         /// <summary>Airborne while touching a surface too steep to stand on.</summary>
         public bool Surfing => !OnGround && GroundNormal.Y > 0.05f && GroundNormal.Y < 0.7f;
@@ -142,6 +149,14 @@ namespace HowToHunt.Sim.Movement
         /// <summary>Strongest gun shove accepted, m/s, and how often (seconds).</summary>
         public float MaxPush = 22f;
         public float PushInterval = 0.15f;
+        /// <summary>On ice (owner, 2026-11-29): friction and ground grip as a share of normal ground.</summary>
+        public float IceFriction = 0.06f;
+        public float IceAccelerate = 0.18f;
+        /// <summary>Climbing ropes: speed along the view, sliding down (crouch), the push of jumping off, and how long before you can grab again.</summary>
+        public float RopeSpeed = 3.4f;
+        public float RopeSlideSpeed = 7f;
+        public float RopeJumpOff = 4f;
+        public float RopeRegrab = 0.4f;
 
         public Vector3 Hull(bool ducked) => ducked ? new Vector3(HullHalfExtents.X, DuckHalfHeight, HullHalfExtents.Z) : HullHalfExtents;
 

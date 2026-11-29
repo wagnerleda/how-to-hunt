@@ -38,6 +38,12 @@ namespace HowToHunt.Player
         public static readonly FloatCvar MaxVelocity = new FloatCvar("sv_maxvelocity", D.MaxVelocity, "Per-axis speed limit, m/s.", Sv, 1f, 500f);
         public static readonly FloatCvar Standable = new FloatCvar("sv_standable_normal", D.StandableNormalY, "Surfaces with normal.y below this are surfable, not walkable.", Sv, 0f, 1f);
         public static readonly FloatCvar StepHeight = new FloatCvar("sv_stepsize", D.StepHeight, "Max step-up height, m.", Sv, 0f, 2f);
+        public static readonly FloatCvar IceFriction = new FloatCvar("sv_ice_friction", D.IceFriction, "Friction on ice, as a share of normal ground (slippery mountain top).", Sv, 0f, 1f);
+        public static readonly FloatCvar IceAccelerate = new FloatCvar("sv_ice_accelerate", D.IceAccelerate, "Grip on ice (ground acceleration), as a share of normal ground.", Sv, 0f, 1f);
+        public static readonly FloatCvar RopeSpeed = new FloatCvar("sv_rope_speed", D.RopeSpeed, "Climbing speed on a rope, m/s.", Sv, 0.5f, 20f);
+        public static readonly FloatCvar RopeSlideSpeed = new FloatCvar("sv_rope_slide", D.RopeSlideSpeed, "Sliding down a rope (crouch), m/s.", Sv, 0.5f, 30f);
+        public static readonly FloatCvar RopeJumpOff = new FloatCvar("sv_rope_jumpoff", D.RopeJumpOff, "Backward push when jumping off a rope, m/s.", Sv, 0f, 20f);
+        public static readonly FloatCvar RopeRegrab = new FloatCvar("sv_rope_regrab", D.RopeRegrab, "Seconds after jumping off a rope before you can grab one again.", Sv, 0f, 5f);
         public static readonly BoolCvar ServerAutoHop = new BoolCvar("sv_autobunnyhopping", false, "Force auto-hop for everyone.", Sv);
         public static readonly IntCvar ReconcileInterval = new IntCvar("sv_reconcile_interval", 3, "Host sends movement corrections every N ticks (1 = every tick).", CvarFlags.Replicated, 1, 16);
         public static readonly BoolCvar ClientAutoHop = new BoolCvar("cl_autohop", false, "Accessibility: hold jump to keep hopping.", CvarFlags.Archive);
@@ -50,7 +56,7 @@ namespace HowToHunt.Player
 
         public static void Register(ConsoleSystem console)
         {
-            foreach (FloatCvar c in new[] { Gravity, Friction, StopSpeed, Accelerate, AirAccelerate, AirSpeedCap, MaxSpeed, LandGrace, LandGraceFriction, SprintFactor, SprintStamina, StaminaRegen, WaterSpeed, ThrowSlow, LoadSlow, MaxPush, PushInterval, JumpSpeed, MaxVelocity, Standable, StepHeight })
+            foreach (FloatCvar c in new[] { Gravity, Friction, StopSpeed, Accelerate, AirAccelerate, AirSpeedCap, MaxSpeed, LandGrace, LandGraceFriction, SprintFactor, SprintStamina, StaminaRegen, WaterSpeed, ThrowSlow, LoadSlow, MaxPush, PushInterval, JumpSpeed, MaxVelocity, Standable, StepHeight, IceFriction, IceAccelerate, RopeSpeed, RopeSlideSpeed, RopeJumpOff, RopeRegrab })
             {
                 console.Register(c);
                 c.Changed += _ => Apply();
@@ -91,6 +97,12 @@ namespace HowToHunt.Player
             c.StandableNormalY = Standable;
             c.StepHeight = StepHeight;
             c.AutoHop = ServerAutoHop;
+            c.IceFriction = IceFriction;
+            c.IceAccelerate = IceAccelerate;
+            c.RopeSpeed = RopeSpeed;
+            c.RopeSlideSpeed = RopeSlideSpeed;
+            c.RopeJumpOff = RopeJumpOff;
+            c.RopeRegrab = RopeRegrab;
         }
     }
 }

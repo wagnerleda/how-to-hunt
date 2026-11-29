@@ -58,6 +58,15 @@ namespace HowToHunt.Sim.Movement
 
             UpdateDuck(ref s, in cmd, cfg, world);
 
+            // Climbing ropes (owner, 2026-11-29): inside a rope's volume you climb along your view instead of falling.
+            if (s.RopeCooldown > 0f) s.RopeCooldown = MathF.Max(0f, s.RopeCooldown - dt);
+            s.OnRope = s.RopeCooldown <= 0f && world.InVolume(s.Position, SurfaceFlags.Climb);
+            if (s.OnRope)
+            {
+                RopeMove(ref s, in cmd, cfg, world, dt);
+                return;
+            }
+
             // Wading: feet a little above the bottom of the hull are under water.
             s.InWater = world.InWater(s.Position - new Vector3(0f, cfg.Hull(s.Ducked).Y - 0.3f, 0f));
             ComputeWish(in cmd, cfg, s.Ducked && s.OnGround, out Vector3 wishDir, out float wishSpeed);
@@ -108,9 +117,11 @@ namespace HowToHunt.Sim.Movement
                 s.KnockTime = 0f; // landed: back in control
                 s.Velocity.Y = 0f;
                 float friction = s.GroundTime < cfg.LandGraceSeconds ? cfg.LandGraceFriction : 1f;
+                float grip = 1f;
+                if ((s.GroundSurface & SurfaceFlags.Ice) != 0) { friction *= cfg.IceFriction; grip = cfg.IceAccelerate; } // ice: you slide
                 s.GroundTime += dt;
                 ApplyFriction(ref s.Velocity, cfg, dt, friction);
-                Accelerate(ref s.Velocity, wishDir, wishSpeed, cfg.Accelerate, dt);
+                Accelerate(ref s.Velocity, wishDir, wishSpeed, cfg.Accelerate * grip, dt);
                 WalkMove(ref s, ext, cfg, world, dt);
             }
             else
@@ -167,6 +178,44 @@ namespace HowToHunt.Sim.Movement
             s.Events |= MoveEvents.Unducked;
         }
 
+
+        /// <summary>
+        /// On a rope: no gravity, no friction. Forward and back move along the view (look up the rope and push forward
+        /// to climb), strafe moves sideways, crouch slides down fast, letting go of the keys hangs still. Jump lets go:
+        /// a hop up and back, and a moment before any rope can catch you again. Collision keeps you on the rock.
+        /// </summary>
+        private static void RopeMove(ref MoveState s, in MoveCmd cmd, MoveConfig cfg, ICollisionWorld world, float dt)
+        {
+            bool jumpDown = cmd.Has(MoveButtons.Jump);
+            bool jumpPressed = jumpDown && !s.JumpHeld;
+            s.JumpHeld = jumpDown;
+            s.OnGround = false;
+            s.GroundTime = 0f;
+            float yaw = cmd.Yaw * Deg2Rad, pitch = cmd.Pitch * Deg2Rad;
+            Vector3 ext = cfg.Hull(s.Ducked);
+            if (jumpPressed)
+            {
+                var back = new Vector3(-MathF.Sin(yaw), 0f, -MathF.Cos(yaw));
+                s.Velocity = back * cfg.RopeJumpOff + new Vector3(0f, cfg.JumpSpeed, 0f);
+                s.RopeCooldown = cfg.RopeRegrab;
+                s.OnRope = false;
+                s.Events |= MoveEvents.Jumped;
+                FlyMove(ref s.Position, ref s.Velocity, ext, world, dt, airborne: true);
+                return;
+            }
+            if (cmd.Has(MoveButtons.Duck))
+            {
+                s.Velocity = new Vector3(0f, -cfg.RopeSlideSpeed, 0f);
+            }
+            else
+            {
+                var look = new Vector3(MathF.Sin(yaw) * MathF.Cos(pitch), -MathF.Sin(pitch), MathF.Cos(yaw) * MathF.Cos(pitch));
+                Vector3 wish = look * Math.Clamp(cmd.Forward, -1f, 1f) + Right(cmd.Yaw) * Math.Clamp(cmd.Side, -1f, 1f);
+                float len = wish.Length();
+                s.Velocity = len > 1e-3f ? wish / len * (cfg.RopeSpeed * MathF.Min(1f, len)) : Vector3.Zero;
+            }
+            FlyMove(ref s.Position, ref s.Velocity, ext, world, dt, airborne: false);
+        }
         private static void NoclipMove(ref MoveState s, in MoveCmd cmd, MoveConfig cfg, float dt)
         {
             float yaw = cmd.Yaw * Deg2Rad, pitch = cmd.Pitch * Deg2Rad;
@@ -257,6 +306,7 @@ namespace HowToHunt.Sim.Movement
             Vector3 down = s.Position - new Vector3(0f, GroundProbe, 0f);
             TraceResult tr = world.TraceBox(s.Position, down, cfg.Hull(s.Ducked));
             s.GroundNormal = tr.Hit ? tr.Normal : Vector3.Zero;
+            s.GroundSurface = tr.Hit ? tr.Surface : SurfaceFlags.None;
             if (tr.Hit && !tr.AllSolid && tr.Normal.Y >= cfg.StandableNormalY)
             {
                 s.OnGround = true;
