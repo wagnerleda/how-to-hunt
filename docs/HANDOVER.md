@@ -74,6 +74,18 @@ body that returns a string). That is how most verification here is done (telepor
   `sv_boss_sleep_after` and a woken boss returns to its den (no reward), so its bait can be bought again.
 - **Statics and Play mode**: Play mode starts without a domain reload, so static timers carry over between sessions;
   reset them in a `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]` (see `StreamedArea.ResetStatics`).
+- **Food and cooking** (2026-11-29): `PreyDefinition.FoodHealth` (table in `GeneratedContent.Food.cs`), the cooked bit on
+  `ItemStack` (`Cooked`, `AsCooked`), `EconomyNet.Eat` / `Cook` (host), hold-to-eat in `InventoryBar.UpdateEating`, the
+  cook prompt in `EconomyHud` (before talking to whoever sits at the fire), `CookingFire` on every `Campfire`.
+- **Ice and ropes** (`Sim/Movement/PlayerMove.cs`): `SurfaceFlags.Ice` brushes cut ground friction and grip
+  (`sv_ice_friction`, `sv_ice_accelerate`); `SurfaceFlags.Climb` volumes are non-solid like water (`InVolume`) and
+  `RopeMove` takes over inside one: movement along the view laid onto the rock face under you, crouch slides, jump lets
+  go (`MoveState.RopeCooldown`). `Unstick` nudges a hull found inside geometry to the nearest free spot each tick.
+  Tests: `IceAndRopeTests`. Rope geometry: `GrayboxSceneBuilder.BuildRopes` (short pieces just above the face, deep
+  volumes, a roomy volume at each junction, ledges beside the junctions, never on the path).
+- **Snowstorm** (`Core/World/Snowfall.cs` on the Mountains root, `r_snow`, `cl_storm_volume`): blowing snow round the
+  camera and wind inside its area. The short sight is the area's own fog (`StreamedArea` fog distance and colour;
+  `RenderDistance.LevelFogColor` also turns the sky to the fog colour).
 - **Thorns** (`Core/World/ThornField.cs`): cactus boxes baked by the desert builder; the host pricks players who touch
   them (`PlayerHealth.HostThorns`) and knocks them back (`PlayerMotor.HostKnock`: a hop plus `MoveState.KnockTime`, which
   turns air control off for a moment so the knock isn't steered straight back in).
@@ -116,6 +128,7 @@ body that returns a string). That is how most verification here is done (telepor
 | Plains | x -100..100, z 115..315, camp (-30, 0, 135) | start |
 | Pine Forest | x 365..485, z 167..287, y -50, camp (392, -50, 203) | east trail (quest "Beyond the Trees") then three surf ramps |
 | Red Desert | x 380..520, z -341..-201, y -178, camp (410, -178, -231) | forest south trail (Old Bear dead) then five hard surf ramps; lab test pad |
+| Mountains | x -20..900, z ~-1551..-631, floor y ~-285, peak centre (440, -1091), summit y ~95, Storm Camp (400, -285, -691) | desert south trail ("The Frozen Peak") then four surf ramps; lab test pad |
 
 ## Open issues and next steps (as of 2026-11-24)
 - **Not yet played by the owner**: everything in PLAN Phases 6.2b-6.7 (bear, armory, shop, desert, routes, poison).

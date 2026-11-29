@@ -37,6 +37,9 @@ Every asset and third-party package is listed here with its source and license. 
 | Sacred totems (bear, owl, thunderbird pole, glowing eyes, spirit light) | Procedural (`GrayboxSceneBuilder.Totems.cs`), materials `M_Totem*` and `FX/M_TotemGlow` | Ours | One by each camp and in the lab; travel between discovered regions (2026-11-25) |
 | Mask shell and leather strap | Procedural (`AvatarBuilder.cs`: `MaskPlate`, `MaskStrap`, `M_Strap`) | Ours | Players and NPCs (2026-11-25) |
 | Travel transition glow | Generated at runtime (`TravelTransition.cs`) | Ours | The totem journey's golden ring |
+| Snow hare, ptarmigan, mountain goat, snow fox, grey wolf | Procedural (`CreatureModels.cs`), flat-shaded blocks in vertex colours | Ours | The Mountains' animals (2026-11-29) |
+| Mountain terrain, snowy pines (`SnowPine*`), ropes, ledges, summit ice tiles | Procedural (`GrayboxSceneBuilder.Mountains.cs`, `PineMesh` with snow), materials `M_Snow`, `M_Ice`, `M_Rope` | Ours | The Mountains (2026-11-29) |
+| Snowstorm flakes and wind | Generated (`FX/M_Snow`, `Snowfall.cs`; wind is `ProceduralSounds.Wind`) | Ours | The Mountains' storm |
 | Surf ramp bands (`T_SurfRamp.png`, `M_SurfRamp`) | Generated (`Palette.cs`) | Ours | 64 px; orange, cream bands, dark ridge and base lines |
 | Jackrabbit, desert lizard, red scorpion, rattlesnake, coyote; saguaros, barrel cactus, dead bush, skull | Procedural (`CreatureModels.cs`), like the forest animals | Ours | `Prefabs/Prey/*.prefab`, `Generated/Meshes/Prop_*.asset`, M_Terrain (2026-11-24) |
 | Desert terrain, mesas, Dry Creek camp | Procedural (`GrayboxSceneBuilder.Desert.cs`) | Ours | vertex colours, palette `Mesa`/`MesaDark`/`Adobe` |

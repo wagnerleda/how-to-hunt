@@ -150,6 +150,19 @@ The hunt itself gets more physical and the prey smarter. Grind goes up.
 | 4 | The Old Bear goes back to sleep when nobody is within 90 m for 45 s, so its bait can be bought again (a bear woken and left stayed "Awake" for good) | "I couldn't buy baits for the bear" |
 | 5 | Boars wind up in 0.35 s (was 0.45) and strike every 0.8 s (was 1.6) | "boars take too much time to load their attack" |
 
+## Phase 6.10: food, cooking, the Mountains (done 2026-11-29, awaiting the owner's play test)
+| # | Change | Owner request |
+|---|---|---|
+| 1 | Eat a carcass: hold Fire with it in hand (1.2 s) for health (food value per animal; ruined carcasses half; not a live catch, not at full health) | "eat some prey to gain a bit of health back" |
+| 2 | Cook at any camp fire (Interact with a raw carcass in hand): the stack heals 2.5x and sells 1.4x | "cook their catch: higher HP gain and a better sale price" (owner's choice: camp fires) |
+| 3 | The Mountains: a ~920 m square map, one peak in the middle (300 m round at its foot, 380 m high, walkable at the foot, too steep above), wide snowy foothills, Storm Camp (Inga x3, Pema, a totem, a cooking fire), rock ridges all round | "a single, really wide and high mountain in the centre, a big area around it" |
+| 4 | Ropes up the north face, ledge to ledge, to the top: climb by looking up the rope and pushing forward, crouch slides down, jump lets go (new `Climb` volumes in the movement sim) | "ropes running along the mountain to climb it" |
+| 5 | The summit is a flat round arena of ice (you slide: new `Ice` surface) with a few scarce dark rock patches where you stand still, ringed by rocks; the boss comes later | "the top flattened, iced, slippery, scarce stable parts" |
+| 6 | A snowstorm over the whole level: 150 m fog, grey storm sky, blowing snow, wind | "submerged by a snowstorm that affects the view distance" |
+| 7 | Mountain animals: snow hare, ptarmigan, snow fox, mountain goat (lower slopes), grey wolf packs (attack on sight); five quests | "all the necessary mobs except the boss" |
+| 8 | The way in: a surf route of four ramps down from the desert's south rim, opened by Dusty's "The Frozen Peak" (earn 2,000 coins); `scripted_mountain_surf` proves it | owner's choices: surf route, a desert quest |
+| 9 | Movement unsticks a hull found inside geometry (Source's CheckStuck) | found while testing the ropes |
+
 ## Phase 7: traps and bigger prey
 - Traps: place them to hold difficult prey for an easier kill or catch.
 - Strong prey (wolves, bears...) can break out of traps.
