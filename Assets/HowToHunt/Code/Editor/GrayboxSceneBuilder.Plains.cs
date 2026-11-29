@@ -537,11 +537,14 @@ namespace HowToHunt.Editor
         }
 
         /// <summary>Chunky cube flames (art direction A) and a warm flickerless light; built into the scene, no code at runtime.</summary>
+        private const float CookReach = 2.6f;
+
         private static void Campfire(Transform camp, Vector3 position)
         {
             var go = new GameObject("Campfire Flames");
             go.transform.SetParent(camp, false);
             go.transform.position = position;
+            go.AddComponent<CookingFire>().Configure(CookReach); // cook your catch here (2026-11-29)
             ParticleSystem ps = go.AddComponent<ParticleSystem>();
             ParticleSystem.MainModule main = ps.main;
             main.loop = true;

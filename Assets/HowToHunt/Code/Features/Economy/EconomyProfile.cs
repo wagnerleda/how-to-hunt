@@ -187,7 +187,7 @@ namespace HowToHunt.Economy
         {
             PreyDefinition def = ContentRegistry.Get<PreyDefinition>(new Foundation.ContentId(item.Content));
             if (def == null) return new CatchReward { Coins = BigDouble.Zero };
-            return Rewards.Compute(def.Economy, rules, item.Captured, item.Quality, ResearchOf(item.Content), scratch);
+            return Rewards.Compute(def.Economy, rules, item.Captured, item.Quality, ResearchOf(item.Content), scratch, item.Cooked);
         }
 
         public static int StackSize(uint prey)

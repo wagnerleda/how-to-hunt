@@ -28,6 +28,10 @@ namespace HowToHunt.Hunting
         public double BaseValue = 5;
         public double TrophiesOnKill;
 
+        [Header("Food")]
+        [Tooltip("Health a hunter gets back eating one raw (owner, 2026-11-29); cooked over a camp fire it gives more (sv_cooked_heal). 0 = not food.")]
+        public float FoodHealth;
+
         [Header("Behavior")]
         public PreyMovement Movement = PreyMovement.Ground;
         public float WalkSpeed = 1.2f;
@@ -189,6 +193,7 @@ namespace HowToHunt.Hunting
             if (MaxHealth <= 0) errors.Add("MaxHealth must be > 0.");
             if (Hitboxes.Count == 0) errors.Add("Needs at least one hitbox.");
             if (BaseValue < 0) errors.Add("BaseValue must be >= 0.");
+            if (FoodHealth < 0f) errors.Add("FoodHealth must be >= 0.");
             if (Visual == null) errors.Add("Visual prefab missing.");
             if (Allowed == 0) errors.Add("Allowed must include Capture, Kill or both.");
             if (Aggression != PreyAggression.None)

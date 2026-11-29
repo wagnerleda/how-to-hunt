@@ -43,9 +43,13 @@ namespace HowToHunt.Economy
         BossReward,
         /// <summary>A new section of the world was reached (EventContent: the RegionDefinition): a totem can take you there.</summary>
         Discovered,
+        /// <summary>Ate a catch (EventContent: the prey, EventCount: health gained, EventFlags: 1 = cooked).</summary>
+        Ate,
+        /// <summary>Cooked a catch over a camp fire (EventContent: the prey, EventCount: how many).</summary>
+        Cooked,
     }
 
-    public enum EconomyRefusal : byte { None, NotAtStation, NothingToSell, TooPoor, AlreadyOwned, Locked, Unknown, TooFar, InventoryFull, BossAwake, NoBossHere }
+    public enum EconomyRefusal : byte { None, NotAtStation, NothingToSell, TooPoor, AlreadyOwned, Locked, Unknown, TooFar, InventoryFull, BossAwake, NoBossHere, NotFood, StillAlive, NotHungry, NoFire, AlreadyCooked }
 
     /// <summary>A whole economy profile on the wire, plus what just happened. Small (tens of bytes plus the slots).</summary>
     public struct EconomyStateBroadcast : IBroadcast
@@ -79,7 +83,7 @@ namespace HowToHunt.Economy
         public uint[] Discovered;
     }
 
-    public enum EconomyRequestKind : byte { Sell, Buy, PickUp, Throw, Drop, ReclaimTools, BuyAttachment, FitAttachment, UnfitAttachment, AcceptQuest, TurnInQuest }
+    public enum EconomyRequestKind : byte { Sell, Buy, PickUp, Throw, Drop, ReclaimTools, BuyAttachment, FitAttachment, UnfitAttachment, AcceptQuest, TurnInQuest, Eat, Cook }
 
     /// <summary>Client → host: sell, buy, pick an item up, throw or drop the held prey.</summary>
     public struct EconomyRequestBroadcast : IBroadcast
@@ -105,7 +109,11 @@ namespace HowToHunt.Economy
     /// </summary>
     public static partial class EconomyNet
     {
-        public static readonly FloatCvar StationReach = new FloatCvar("sv_station_reach", 3.5f, "Extra distance (m) beyond a camp station's radius at which the host still accepts its use.", CvarFlags.Replicated | CvarFlags.Cheat, 0f, 50f);
+        public static readonly FloatCvar EatSeconds = new FloatCvar("sv_eat_seconds", 1.2f, "Seconds of holding Fire to eat the carcass in your hands.", CvarFlags.Replicated | CvarFlags.Cheat, 0.1f, 10f);
+        public static readonly FloatCvar CookedHeal = new FloatCvar("sv_cooked_heal", 2.5f, "Cooked meat heals this many times what it does raw.", CvarFlags.Replicated | CvarFlags.Cheat, 1f, 10f);
+        public static readonly FloatCvar RuinedFood = new FloatCvar("sv_ruined_food", 0.5f, "Share of the food left in a ruined (overkilled) carcass.", CvarFlags.Replicated | CvarFlags.Cheat, 0f, 1f);
+        public static readonly FloatCvar FireReach = new FloatCvar("sv_fire_reach", 1.5f, "Extra distance (m) beyond a camp fire's reach at which the host still accepts cooking.", CvarFlags.Replicated | CvarFlags.Cheat, 0f, 20f);
+        public static readonly FloatCvar StationReach =new FloatCvar("sv_station_reach", 3.5f, "Extra distance (m) beyond a camp station's radius at which the host still accepts its use.", CvarFlags.Replicated | CvarFlags.Cheat, 0f, 50f);
         public static readonly FloatCvar ThrowSpeed = new FloatCvar("sv_throw_speed", 18f, "How fast a fully charged throw leaves your hand (m/s).", CvarFlags.Replicated | CvarFlags.Cheat, 1f, 60f);
         public static readonly FloatCvar ThrowTapTime = new FloatCvar("cl_throw_tap", 0.18f, "Holding Throw shorter than this (s) drops instead of throwing.", CvarFlags.Archive, 0.02f, 1f);
         public static readonly FloatCvar ThrowSpeedMin = new FloatCvar("sv_throw_speed_min", 4f, "How fast a barely charged throw leaves your hand (m/s).", CvarFlags.Replicated | CvarFlags.Cheat, 0.5f, 60f);
@@ -172,6 +180,12 @@ namespace HowToHunt.Economy
         }
 
         public static void RequestSell() => Request(new EconomyRequestBroadcast { Kind = (byte)EconomyRequestKind.Sell });
+
+        /// <summary>Eat one catch from this slot (the client has held Fire for sv_eat_seconds).</summary>
+        public static void RequestEat(int slot) => Request(new EconomyRequestBroadcast { Kind = (byte)EconomyRequestKind.Eat, Slot = (byte)slot });
+
+        /// <summary>Cook the catch in this slot over the camp fire you stand by.</summary>
+        public static void RequestCook(int slot) => Request(new EconomyRequestBroadcast { Kind = (byte)EconomyRequestKind.Cook, Slot = (byte)slot });
 
         public static void RequestBuy(UpgradeDefinition upgrade)
         {
@@ -283,7 +297,54 @@ namespace HowToHunt.Economy
                 case EconomyRequestKind.UnfitAttachment: UnfitAttachment(conn, p, req.Tool, (AttachmentSlot)req.Slot); break;
                 case EconomyRequestKind.AcceptQuest: HostAcceptQuest(conn, p, req.Upgrade); break;
                 case EconomyRequestKind.TurnInQuest: HostTurnInQuest(conn, p, req.Upgrade); break;
+                case EconomyRequestKind.Eat: Eat(conn, p, req.Slot); break;
+                case EconomyRequestKind.Cook: Cook(conn, p, req.Slot); break;
             }
+        }
+
+        /// <summary>Health one carcass gives (raw, cooked, ruined), 0 if it isn't food or is still alive.</summary>
+        public static float FoodOf(in ItemStack item)
+        {
+            if (item.Kind != ItemKind.Prey || item.Captured) return 0f;
+            PreyDefinition def = ContentRegistry.Get<PreyDefinition>(new ContentId(item.Content));
+            if (def == null || def.FoodHealth <= 0f) return 0f;
+            float food = def.FoodHealth;
+            if (item.Cooked) food *= CookedHeal.Value;
+            if (item.Quality == CarcassQuality.Ruined) food *= RuinedFood.Value;
+            return food;
+        }
+
+        /// <summary>Host: eat one carcass from a slot. Not a live catch, not when full or down.</summary>
+        private static void Eat(NetworkConnection conn, EconomyProfile p, byte slot)
+        {
+            ItemStack item = p.Inventory[slot];
+            PlayerMotor motor = MotorOf(conn.ClientId);
+            PlayerHealth health = motor != null ? motor.GetComponent<PlayerHealth>() : null;
+            EconomyRefusal why = EconomyRefusal.None;
+            if (item.Kind != ItemKind.Prey || health == null) why = EconomyRefusal.NotFood;
+            else if (item.Captured) why = EconomyRefusal.StillAlive;
+            else if (FoodOf(item) <= 0f) why = EconomyRefusal.NotFood;
+            else if (health.Downed || health.Health >= PlayerHealth.MaxHealth) why = EconomyRefusal.NotHungry;
+            if (why != EconomyRefusal.None) { Refuse(conn, p, why, item.Content); return; }
+            float food = FoodOf(item);
+            p.Inventory.TakeOne(slot, out _);
+            float gained = health.HostHeal(food);
+            Send(conn, p, EconomyEvent.Ate, content: item.Content, flags: (byte)(item.Cooked ? 1 : 0), count: Mathf.RoundToInt(gained));
+        }
+
+        /// <summary>Host: cook every carcass in a slot over the camp fire the hunter stands by.</summary>
+        private static void Cook(NetworkConnection conn, EconomyProfile p, byte slot)
+        {
+            ItemStack item = p.Inventory[slot];
+            PlayerMotor motor = MotorOf(conn.ClientId);
+            EconomyRefusal why = EconomyRefusal.None;
+            if (motor == null || CookingFire.Near(motor.transform.position, FireReach.Value) == null) why = EconomyRefusal.NoFire;
+            else if (item.Kind != ItemKind.Prey) why = EconomyRefusal.NotFood;
+            else if (item.Captured) why = EconomyRefusal.StillAlive;
+            else if (item.Cooked) why = EconomyRefusal.AlreadyCooked;
+            if (why != EconomyRefusal.None) { Refuse(conn, p, why, item.Content); return; }
+            p.Inventory.SetSlot(slot, item.AsCooked());
+            Send(conn, p, EconomyEvent.Cooked, content: item.Content, count: item.Count);
         }
 
         private static void Sell(NetworkConnection conn, EconomyProfile p)

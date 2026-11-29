@@ -12,13 +12,17 @@ namespace HowToHunt.Sim.Hunting
         public ItemKind Kind;
         /// <summary>ContentId value of the tool or prey.</summary>
         public uint Content;
-        /// <summary>Prey: bit 0 = captured alive, bits 1-2 = CarcassQuality.</summary>
+        /// <summary>Prey: bit 0 = captured alive, bits 1-2 = CarcassQuality, bit 3 = cooked over a camp fire.</summary>
         public byte Flags;
         public ushort Count;
 
         public bool IsEmpty => Kind == ItemKind.Empty || Count == 0;
         public bool Captured => (Flags & 1) != 0;
         public CarcassQuality Quality => (CarcassQuality)((Flags >> 1) & 3);
+        public const byte CookedFlag = 8;
+        public bool Cooked => (Flags & CookedFlag) != 0;
+        /// <summary>The same catch, cooked (only a carcass: a live catch is sold alive).</summary>
+        public ItemStack AsCooked() => new ItemStack { Kind = Kind, Content = Content, Flags = (byte)(Flags | CookedFlag), Count = Count };
 
         public static byte PreyFlags(bool captured, CarcassQuality quality) => (byte)((captured ? 1 : 0) | ((byte)quality << 1));
         public static ItemStack Tool(uint id) => new ItemStack { Kind = ItemKind.Tool, Content = id, Count = 1 };

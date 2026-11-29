@@ -97,6 +97,25 @@ namespace HowToHunt.Tests
         }
 
         [Test]
+        public void Cooking_RaisesTheSalePrice_AndKeepsTheCatch()
+        {
+            var econ = new PreyEconomy { BaseValue = 20, TrophiesOnKill = 1 };
+            var explain = new ModifierStack();
+            CatchReward raw = Rewards.Compute(econ, EconomyRules.Default, captured: false, CarcassQuality.Intact, 0, explain);
+            CatchReward cooked = Rewards.Compute(econ, EconomyRules.Default, captured: false, CarcassQuality.Intact, 0, explain, cooked: true);
+            Assert.Greater(cooked.Coins.ToDouble(), raw.Coins.ToDouble());
+            Assert.AreEqual(28d, cooked.Coins.ToDouble(), "x1.4");
+            Assert.AreEqual(raw.Trophies, cooked.Trophies);
+            ItemStack carcass = ItemStack.Prey(7, captured: false, CarcassQuality.Intact, count: 3);
+            ItemStack done = carcass.AsCooked();
+            Assert.IsTrue(done.Cooked);
+            Assert.IsFalse(carcass.Cooked);
+            Assert.AreEqual(3, done.Count);
+            Assert.AreEqual(CarcassQuality.Intact, done.Quality);
+            Assert.IsFalse(done.SameItem(carcass), "cooked and raw don't stack together");
+        }
+
+        [Test]
         public void PreyBrain_FleesFromThreat_AndStaysOnTheGround()
         {
             var world = new BrushWorld();

@@ -180,6 +180,15 @@ namespace HowToHunt.Player
         }
 
         /// <summary>Host: back to full (a fresh spawn).</summary>
+        /// <summary>Host: health back (food), up to the maximum; not while down. Returns how much was gained.</summary>
+        public float HostHeal(float amount)
+        {
+            if (!IsServerStarted || _downed.Value || amount <= 0f) return 0f;
+            float before = _health.Value;
+            _health.Value = Mathf.Min(MaxHealth, before + amount);
+            return _health.Value - before;
+        }
+
         public void HostRestore()
         {
             if (!IsServerStarted) return;

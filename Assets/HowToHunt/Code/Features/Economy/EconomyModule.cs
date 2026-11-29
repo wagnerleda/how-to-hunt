@@ -32,6 +32,10 @@ namespace HowToHunt.Economy
             r.Cvar(WorldItems.Lifetime);
             r.Cvar(WorldItems.PickupReach);
             r.Cvar(EconomyNet.StationReach);
+            r.Cvar(EconomyNet.EatSeconds);
+            r.Cvar(EconomyNet.CookedHeal);
+            r.Cvar(EconomyNet.RuinedFood);
+            r.Cvar(EconomyNet.FireReach);
             r.SaveSlice(new EconomySaveSlice(EconomyNet.Local, EconomyNet.OnLocalLoaded));
             r.Command("econ_give", "econ_give <coins>: give every hunter in the party coins (host, sv_cheats 1).", args =>
             {

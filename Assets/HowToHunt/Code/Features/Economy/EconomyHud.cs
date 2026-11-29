@@ -20,6 +20,8 @@ namespace HowToHunt.Economy
         private int _promptBag = -1;
         private WorldItem _promptItem;
         private Component _promptWanderer;
+        private bool _promptCook;
+        private ItemStack _promptHand;
         private readonly ModifierStack _scratch = new ModifierStack();
 
         private void Awake()
@@ -114,6 +116,24 @@ namespace HowToHunt.Economy
                     Sfx.Play2D("handleCoins", 0.4f, 0.9f);
                     break;
                 }
+                case EconomyEvent.Ate:
+                {
+                    PreyDefinition prey = ContentRegistry.Get<PreyDefinition>(new Foundation.ContentId(msg.EventContent));
+                    string what = prey != null ? prey.DisplayName : "it";
+                    HuntFeedback.Feed((msg.EventFlags & 1) != 0 ? $"Ate the cooked {what}: +{msg.EventCount} HP" : $"Ate the {what} raw: +{msg.EventCount} HP");
+                    Sfx.Play2D("impactSoft_medium", 0.45f, Random.Range(1.2f, 1.35f));
+                    Sfx.Play2D("cloth", 0.25f, 1.4f);
+                    break;
+                }
+                case EconomyEvent.Cooked:
+                {
+                    PreyDefinition prey = ContentRegistry.Get<PreyDefinition>(new Foundation.ContentId(msg.EventContent));
+                    string what = prey != null ? prey.DisplayName : "catch";
+                    HuntFeedback.Feed(msg.EventCount > 1 ? $"Cooked {msg.EventCount} {what}: they heal more and sell for more" : $"Cooked the {what}: it heals more and sells for more");
+                    Sfx.Play2D("chop", 0.35f, 0.7f);
+                    Sfx.Play2D("handleSmallLeather", 0.3f, 0.6f);
+                    break;
+                }
                 case EconomyEvent.Discovered:
                 {
                     RegionDefinition r = ContentRegistry.Get<RegionDefinition>(new Foundation.ContentId(msg.EventContent));
@@ -160,6 +180,11 @@ namespace HowToHunt.Economy
                 case EconomyRefusal.AlreadyOwned: return "You already own that.";
                 case EconomyRefusal.BossAwake: return "It's already awake. Go and fight it!";
                 case EconomyRefusal.NoBossHere: return "Nothing would come for that bait here.";
+                case EconomyRefusal.NotFood: return "That isn't food.";
+                case EconomyRefusal.StillAlive: return "It's alive: sell it alive, it's worth more.";
+                case EconomyRefusal.NotHungry: return "You're not hungry (full health).";
+                case EconomyRefusal.NoFire: return "Stand by a camp fire to cook.";
+                case EconomyRefusal.AlreadyCooked: return "It's already cooked.";
                 case EconomyRefusal.Locked: return "Buy the previous upgrade first.";
                 default: return "That can't be done.";
             }
@@ -182,19 +207,28 @@ namespace HowToHunt.Economy
             Component wanderer = me != null && !Game.UiHasFocus && item == null && station == null && NearbyWanderer != null ? NearbyWanderer(me.transform.position) : null;
             // A sacred totem near camp (the Travel feature): consult it to go to another part of the world.
             if (wanderer == null && me != null && !Game.UiHasFocus && item == null && station == null && NearbyTotem != null) wanderer = NearbyTotem(me.transform.position);
+            // A raw carcass in hand by a camp fire: cook it (owner, 2026-11-29). Before talking to whoever sits at the fire.
+            int hand = InventoryBar.Selected;
+            ItemStack inHand = EconomyNet.Local.Inventory[hand];
+            bool cook = me != null && !Game.UiHasFocus && item == null && station == null && inHand.Kind == ItemKind.Prey && !inHand.Captured && !inHand.Cooked
+                        && CookingFire.Near(me.transform.position) != null;
+            if (cook) wanderer = null;
             int bag = EconomyNet.Local.Inventory.PreyCount;
-            if (item != _promptItem || station != _promptStation || bag != _promptBag || wanderer != _promptWanderer)
+            if (item != _promptItem || station != _promptStation || bag != _promptBag || wanderer != _promptWanderer || cook != _promptCook || !inHand.Equals(_promptHand))
             {
+                _promptCook = cook;
+                _promptHand = inHand;
                 _promptItem = item;
                 _promptStation = station;
                 _promptBag = bag;
                 _promptWanderer = wanderer;
-                string text = item != null ? PromptFor(item) : station != null ? PromptFor(station) : wanderer != null ? (TotemPrompt != null && TotemPrompt(wanderer) is string t ? t : WandererPrompt?.Invoke(wanderer)) : null;
+                string text = cook ? CookPrompt(inHand) : item != null ? PromptFor(item) : station != null ? PromptFor(station) : wanderer != null ? (TotemPrompt != null && TotemPrompt(wanderer) is string t ? t : WandererPrompt?.Invoke(wanderer)) : null;
                 if (text != null) _prompt.SetText(text);
                 _prompt.gameObject.SetActive(text != null);
             }
 
             if (!KeyBindings.WasPressedThisFrame(GameAction.Interact)) return;
+            if (cook) { EconomyNet.RequestCook(hand); return; }
             if (wanderer != null && UseTotem != null && UseTotem(wanderer)) return;
             if (wanderer != null && TalkToWanderer != null && TalkToWanderer(wanderer)) return;
             if (item == null && station != null && TalkAt != null && TalkAt(station)) return; // the stall's NPC takes it from here
@@ -207,6 +241,14 @@ namespace HowToHunt.Economy
             }
         }
 
+
+        private static string CookPrompt(in ItemStack s)
+        {
+            PreyDefinition p = ContentRegistry.Get<PreyDefinition>(new Foundation.ContentId(s.Content));
+            string name = p != null ? p.DisplayName : "catch";
+            string count = s.Count > 1 ? $" x{s.Count}" : string.Empty;
+            return $"[{KeyBindings.DisplayName(GameAction.Interact)}] Cook the {name}{count} (heals more, sells for more)";
+        }
         private static string PromptFor(WorldItem w)
         {
             string key = KeyBindings.DisplayName(GameAction.Interact);

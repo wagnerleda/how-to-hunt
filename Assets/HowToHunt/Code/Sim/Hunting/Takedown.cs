@@ -126,6 +126,7 @@ namespace HowToHunt.Sim.Hunting
         public double CaptureMultiplier;      // 1.5
         public double KillMultiplier;         // 1.0
         public double RuinedMultiplier;       // 0.3
+        public double CookedMultiplier;       // 1.4: cooked over a camp fire (owner, 2026-11-29)
         public double MasteryBonusPerLevel;   // 0.1
         public int[] MasteryThresholds;       // captures needed for level 1, 2, 3...
 
@@ -134,6 +135,7 @@ namespace HowToHunt.Sim.Hunting
             CaptureMultiplier = 1.5,
             KillMultiplier = 1.0,
             RuinedMultiplier = 0.3,
+            CookedMultiplier = 1.4,
             MasteryBonusPerLevel = 0.1,
             MasteryThresholds = new[] { 3, 10, 25, 60 },
         };
@@ -161,11 +163,12 @@ namespace HowToHunt.Sim.Hunting
         /// ruined (overkill) carcasses lose most of their value. All terms land in <paramref name="explain"/>.
         /// </summary>
         public static CatchReward Compute(in PreyEconomy prey, in EconomyRules rules, bool captured, CarcassQuality quality,
-            int researchSoFar, ModifierStack explain)
+            int researchSoFar, ModifierStack explain, bool cooked = false)
         {
             explain.Clear();
             explain.Multiply(captured ? "captured alive" : "killed", captured ? rules.CaptureMultiplier : rules.KillMultiplier);
             if (!captured && quality == CarcassQuality.Ruined) explain.Multiply("ruined (overkill)", rules.RuinedMultiplier);
+            if (!captured && cooked) explain.Multiply("cooked", rules.CookedMultiplier);
             int mastery = rules.MasteryLevel(researchSoFar);
             if (mastery > 0) explain.Multiply($"mastery {mastery}", 1.0 + mastery * rules.MasteryBonusPerLevel);
             return new CatchReward

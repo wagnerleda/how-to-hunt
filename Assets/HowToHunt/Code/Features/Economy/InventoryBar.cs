@@ -31,6 +31,7 @@ namespace HowToHunt.Economy
         private int _shownCapacity = -1;
         private float _nextThrow;
         private float _chargeStart = -1f;
+        private float _eatStart = -1f;   // holding Fire to eat what is in hand (-1: not eating, -2: ate, wait for release)
         private Image _chargeBack, _chargeFill;
         private const float ChargeRing = 64f; // px: the throw gauge circle at the screen centre
         private ItemStack _heldItem;
@@ -158,7 +159,9 @@ namespace HowToHunt.Economy
                 PreyDefinition p = ContentRegistry.Get<PreyDefinition>(new ContentId(s.Content));
                 if (PlayerTools.HeldPrey != p) tools.HoldPrey(p);
                 string how = s.Captured ? "caught" : s.Quality == CarcassQuality.Ruined ? "ruined" : "killed";
-                label = p != null ? $"{p.DisplayName} ({how})  ·  {KeyBindings.DisplayName(GameAction.Throw)} tap drop, hold throw" : string.Empty;
+                if (s.Cooked) how = "cooked";
+                string eat = !s.Captured && EconomyNet.FoodOf(s) > 0f ? $"  ·  hold {KeyBindings.DisplayName(GameAction.Fire)} eat" : string.Empty;
+                label = p != null ? $"{p.DisplayName} ({how}){eat}  ·  {KeyBindings.DisplayName(GameAction.Throw)} tap drop, hold throw" : string.Empty;
             }
             else
             {
@@ -212,6 +215,9 @@ namespace HowToHunt.Economy
             Camera cam = Camera.main;
             if (held.IsEmpty || cam == null) { CancelCharge(); return; }
 
+            // Holding Fire with a carcass in hand eats it (owner, 2026-11-29): the throw gauge fills, then a bite.
+            if (_chargeStart < 0f && UpdateEating(held)) return;
+
             // One key for everything you hold (prey, tools): tap to drop, hold to charge a throw. The charge caps at
             // sv_throw_charge seconds. Fire stays with the tool.
             bool down = KeyBindings.IsPressed(GameAction.Throw);
@@ -262,6 +268,30 @@ namespace HowToHunt.Economy
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
         }
 
+
+        /// <summary>True while eating (the rest of the bar's input waits). Fire held for sv_eat_seconds eats one.</summary>
+        private bool UpdateEating(in ItemStack held)
+        {
+            bool fire = KeyBindings.IsPressed(GameAction.Fire);
+            if (!fire)
+            {
+                if (_eatStart != -1f) { _eatStart = -1f; ShowCharge(0f); }
+                return false;
+            }
+            if (_eatStart == -2f || held.Kind != ItemKind.Prey || EconomyNet.FoodOf(held) <= 0f) return false;
+            if (_eatStart < 0f)
+            {
+                _eatStart = Time.time;
+                Sfx.Play2D("cloth", 0.3f, 1.5f);
+            }
+            float k = (Time.time - _eatStart) / EconomyNet.EatSeconds.Value;
+            ShowCharge(Mathf.Clamp01(k));
+            if (k < 1f) return true;
+            EconomyNet.RequestEat(_selected);
+            _eatStart = -2f;
+            ShowCharge(0f);
+            return true;
+        }
         private void CancelCharge()
         {
             _chargeStart = -1f;
