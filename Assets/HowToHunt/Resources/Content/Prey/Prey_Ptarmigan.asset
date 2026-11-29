@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2876ba8925b5104082614fae68a5006, type: 3}
+  m_Name: Prey_Ptarmigan
+  m_EditorClassIdentifier: HowToHunt.Hunting::HowToHunt.Hunting.PreyDefinition
+  _key: prey.ptarmigan
+  _displayName: Ptarmigan
+  _description: A round snow grouse that sits tight in the drifts, then bursts away in short dashes. Any net holds it; three fit in a slot.
+  Allowed: 3
+  MaxHealth: 6
+  CaptureDifficulty: 1
+  MinKillTier: 0
+  OverkillRatio: 2.5
+  Hitboxes:
+  - A: {x: 0, y: 0.14, z: -0.08}
+    B: {x: 0, y: 0.15, z: 0.06}
+    Radius: 0.12
+    WeakPoint: 0
+  - A: {x: 0, y: 0.25, z: 0.1}
+    B: {x: 0, y: 0.26, z: 0.13}
+    Radius: 0.07
+    WeakPoint: 1
+  BaseValue: 14
+  TrophiesOnKill: 1
+  FoodHealth: 6
+  Movement: 1
+  WalkSpeed: 0.7
+  FleeSpeed: 7.5
+  FleeRadius: 6
+  SightRange: 14
+  HearingRange: 30
+  Wariness: 0.8
+  CalmDownSeconds: 2
+  WanderRadius: 18
+  StunSeconds: 0.2
+  StaminaSeconds: 2
+  TiredSpeed: 3
+  HalfExtents: {x: 0.13, y: 0.14, z: 0.16}
+  Aggression: 0
+  AggroRange: 20
+  LeashRadius: 40
+  AttackRange: 1.8
+  AttackWindup: 0.6
+  AttackCooldown: 1.5
+  AttackDamage: 15
+  AttackPush: 7
+  PoisonDamagePerSecond: 0
+  PoisonSeconds: 0
+  ChargeSpeed: 7
+  ProvokeSeconds: 8
+  RegenPerSecond: 0
+  SlamEvery: 0
+  SlamRadius: 5
+  SlamWindup: 1
+  SlamDamage: 40
+  SlamPush: 12
+  SlamDodgeHeight: 0.5
+  PounceRange: 0
+  PounceSpeed: 15
+  PounceWindup: 0.55
+  PounceCooldown: 6
+  EnrageBelow: 0
+  EnrageTempo: 0.75
+  EnrageSpeed: 1.1
+  IsBoss: 0
+  BossTitle: 
+  BossRewardCoins: 0
+  BossRewardTrophies: 0
+  Visual: {fileID: 5139122432122619924, guid: b93853dc6ef1bdf458661a777360a310, type: 3}
+  VisualScale: 1
+  Noun: a ptarmigan
+  BloodColor: {r: 0.72, g: 0.07, b: 0.06, a: 1}
+  GibColor: {r: 0.95, g: 0.95, b: 0.93, a: 1}
+  GibCount: 4
+  Voice: 1
+  StackSize: 3

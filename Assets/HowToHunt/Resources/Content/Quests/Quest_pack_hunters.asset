@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbafa48ccb6c52d4fb43e0e8edc3e783, type: 3}
+  m_Name: Quest_pack_hunters
+  m_EditorClassIdentifier: HowToHunt.Economy::HowToHunt.Economy.QuestDefinition
+  _key: quest.pack_hunters
+  _displayName: Pack Hunters
+  _description: Kill 3 grey wolves
+  Giver: {fileID: 11400000, guid: a2630bce85df3754b9cc644c05caed3b, type: 2}
+  Requires: {fileID: 11400000, guid: 1951f2297f5d11e45808f770ebe9a078, type: 2}
+  Objective: 1
+  Prey: {fileID: 11400000, guid: 8a595c79b6d953540b5582880f41c831, type: 2}
+  Count: 3
+  RewardCoins: 900
+  Unlocks: 
+  Offer: 'The wolves took two of my sled dogs. Three of them, dead. They come in packs: don''t go alone.'
+  Task: Kill 3 grey wolves
+  Waiting: Back to a rock, and keep shooting.
+  Done: The howling's stopped. Thank you.
+  Order: 42

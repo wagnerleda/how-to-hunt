@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbafa48ccb6c52d4fb43e0e8edc3e783, type: 3}
+  m_Name: Quest_high_ground
+  m_EditorClassIdentifier: HowToHunt.Economy::HowToHunt.Economy.QuestDefinition
+  _key: quest.high_ground
+  _displayName: High Ground
+  _description: Take down 2 mountain goats
+  Giver: {fileID: 11400000, guid: 5ba43075c013797499718b114189c8a2, type: 2}
+  Requires: {fileID: 0}
+  Objective: 2
+  Prey: {fileID: 11400000, guid: 924d1bd4bf4a0504bbf79e3e0a2b3bf3, type: 2}
+  Count: 2
+  RewardCoins: 1000
+  Unlocks: 
+  Offer: Goats live where the ropes start. Two of them, and you'll know you can climb.
+  Task: Take down 2 mountain goats
+  Waiting: They see far. Use the slope to hide.
+  Done: Two goats! Now try the ropes.
+  Order: 43

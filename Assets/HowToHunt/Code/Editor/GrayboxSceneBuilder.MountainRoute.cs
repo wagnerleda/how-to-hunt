@@ -122,7 +122,7 @@ namespace HowToHunt.Editor
             _mountainGate = Group(desert, "Mountain Trail (closed)");
             _mountainGate.gameObject.AddComponent<WorldGate>().Configure(GeneratedContent.MountainRouteFlag, showWhenSet: false);
             Sign(_mountainGate, "THE WAY SOUTH\n<size=55%>rockfall - Dusty knows a way through, once you've earned it</size>",
-                new Vector3(MountainRouteX, DesertY + 3.8f, DMinZ + 2f), 0f, 1.2f);
+                new Vector3(MountainRouteX, DesertY + 3.8f, DMinZ + 2f), 180f, 1.2f); // read from the desert side
             return _mountainGate;
         }
     }

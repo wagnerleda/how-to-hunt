@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2876ba8925b5104082614fae68a5006, type: 3}
+  m_Name: Prey_SnowFox
+  m_EditorClassIdentifier: HowToHunt.Hunting::HowToHunt.Hunting.PreyDefinition
+  _key: prey.snow_fox
+  _displayName: Snow Fox
+  _description: 'An arctic fox in its winter coat: sly, quick and worth a lot. Come at it slowly, crouched, out of the wind.'
+  Allowed: 3
+  MaxHealth: 28
+  CaptureDifficulty: 3
+  MinKillTier: 1
+  OverkillRatio: 3.5
+  Hitboxes:
+  - A: {x: 0, y: 0.3, z: -0.22}
+    B: {x: 0, y: 0.31, z: 0.2}
+    Radius: 0.13
+    WeakPoint: 0
+  - A: {x: 0, y: 0.4, z: 0.3}
+    B: {x: 0, y: 0.38, z: 0.42}
+    Radius: 0.09
+    WeakPoint: 1
+  BaseValue: 64
+  TrophiesOnKill: 4
+  FoodHealth: 8
+  Movement: 1
+  WalkSpeed: 1.2
+  FleeSpeed: 8.8
+  FleeRadius: 14
+  SightRange: 32
+  HearingRange: 55
+  Wariness: 1.4
+  CalmDownSeconds: 4
+  WanderRadius: 18
+  StunSeconds: 0.2
+  StaminaSeconds: 6
+  TiredSpeed: 6.2
+  HalfExtents: {x: 0.14, y: 0.22, z: 0.32}
+  Aggression: 0
+  AggroRange: 20
+  LeashRadius: 40
+  AttackRange: 1.8
+  AttackWindup: 0.6
+  AttackCooldown: 1.5
+  AttackDamage: 15
+  AttackPush: 7
+  PoisonDamagePerSecond: 0
+  PoisonSeconds: 0
+  ChargeSpeed: 7
+  ProvokeSeconds: 8
+  RegenPerSecond: 0
+  SlamEvery: 0
+  SlamRadius: 5
+  SlamWindup: 1
+  SlamDamage: 40
+  SlamPush: 12
+  SlamDodgeHeight: 0.5
+  PounceRange: 0
+  PounceSpeed: 15
+  PounceWindup: 0.55
+  PounceCooldown: 6
+  EnrageBelow: 0
+  EnrageTempo: 0.75
+  EnrageSpeed: 1.1
+  IsBoss: 0
+  BossTitle: 
+  BossRewardCoins: 0
+  BossRewardTrophies: 0
+  Visual: {fileID: 3089601569722595236, guid: 5b8f341ec01fb8e43af75420ec90400e, type: 3}
+  VisualScale: 1
+  Noun: a snow fox
+  BloodColor: {r: 0.72, g: 0.06, b: 0.05, a: 1}
+  GibColor: {r: 0.94, g: 0.94, b: 0.96, a: 1}
+  GibCount: 6
+  Voice: 0
+  StackSize: 1

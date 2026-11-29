@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23e011f083ad9444496d455592186b81, type: 3}
+  m_Name: Npc_climber
+  m_EditorClassIdentifier: HowToHunt.Economy::HowToHunt.Economy.NpcDefinition
+  _key: npc.climber
+  _displayName: Pema
+  _description: Fixed the ropes up the peak. Sits by the fire at Storm Camp, mending gloves.
+  Role: Climber
+  Greetings:
+  - The ropes? I put them there. Look up, push on, don't let go.
+  - Jump off a rope and you fall. Remember that.
+  - The top is ice, mostly. Find the dark rock if you want to stand still.
+  Idle: Crouch on a rope and you slide down fast. Handy, and terrifying.
+  Station: 0
+  HasStation: 0
+  Activity: 3
+  VoicePitch: 0.95
+  VoiceClip: {fileID: 0}
+  Barks:
+  - '[think] Another knot to tie...'
+  - Wind's from the north again.
+  - '[whisper] Something big lives up there.'
+  Mask: 

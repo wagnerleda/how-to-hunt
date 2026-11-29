@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbafa48ccb6c52d4fb43e0e8edc3e783, type: 3}
+  m_Name: Quest_silver_coat
+  m_EditorClassIdentifier: HowToHunt.Economy::HowToHunt.Economy.QuestDefinition
+  _key: quest.silver_coat
+  _displayName: Silver Coat
+  _description: Take down 2 snow foxes
+  Giver: {fileID: 11400000, guid: 5ba43075c013797499718b114189c8a2, type: 2}
+  Requires: {fileID: 0}
+  Objective: 2
+  Prey: {fileID: 11400000, guid: 1d5c8097a4df3a342830c309800335c9, type: 2}
+  Count: 2
+  RewardCoins: 760
+  Unlocks: 
+  Offer: Two snow foxes. Their coats make the best mittens.
+  Task: Take down 2 snow foxes
+  Waiting: Crouch and come at them out of the wind.
+  Done: Warm hands at last.
+  Order: 44

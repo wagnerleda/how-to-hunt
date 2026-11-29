@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf71cc7843c0b89449926b81abd6b90f, type: 3}
+  m_Name: Region_mountains
+  m_EditorClassIdentifier: HowToHunt.Core::HowToHunt.Core.RegionDefinition
+  _key: region.mountains
+  _displayName: The Mountains
+  _description: 'Storm Camp under the great peak: wolves, goats, ropes to the icy top.'
+  Order: 4
+  Tagline: 'Storm Camp under the great peak: wolves, goats, ropes to the icy top.'
+  Tint: {r: 0.75, g: 0.85, b: 0.95, a: 1}
+  KnownFromStart: 0

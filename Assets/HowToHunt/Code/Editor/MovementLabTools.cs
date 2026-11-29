@@ -78,6 +78,9 @@ namespace HowToHunt.Editor
             // The hard route to the desert (2026-11-24): proof it can be done (a run that reaches the landing).
             report.AppendLine(Save("scripted_desert_surf", world, cfg, ToV(GrayboxSceneBuilder.DesertRouteStart), 180f, 64 * 15, DesertPilot));
 
+            // The route down to the Mountains (2026-11-29): proof it can be done.
+            report.AppendLine(Save("scripted_mountain_surf", world, cfg, ToV(GrayboxSceneBuilder.MountainRouteStart), 180f, 64 * 14, MountainPilot));
+
             AssetDatabase.Refresh();
             Debug.Log("[MovementLab] Scripted demos regenerated:\n" + report);
             return report.ToString();
@@ -136,6 +139,27 @@ namespace HowToHunt.Editor
             return new MoveCmd { Side = e > 0f ? -1f : 1f, Yaw = Heading(s, 180f) };
         }
 
+
+        /// <summary>The same good surfer as DesertPilot, on the route down to the Mountains.</summary>
+        public static MoveCmd MountainPilot(int tick, MoveState s)
+        {
+            float z = s.Position.Z, x = s.Position.X;
+            if (z > GrayboxSceneBuilder.MountainRouteStart.z - 4.5f) return new MoveCmd { Forward = 1f, Yaw = 172f };
+            int n = GrayboxSceneBuilder.MtnRampLength.Length, on = n - 1;
+            for (int i = 0; i < n; i++)
+            {
+                GrayboxSceneBuilder.MtnRamp(i, out Vector3 start, out Vector3 end);
+                if (z > end.z) { on = i; break; }
+            }
+            GrayboxSceneBuilder.MtnRamp(on, out Vector3 rs, out _);
+            float ridge = rs.x;
+            bool between = on > 0 && z > rs.z - 2.1f;
+            bool west = x < ridge;
+            if (!between) return new MoveCmd { Side = west ? -1f : 1f, Yaw = west ? 182f : 178f };
+            float e = ridge + (west ? -3f : 3f) - x;
+            if (Math.Abs(e) < 0.8f) return new MoveCmd { Yaw = 180f };
+            return new MoveCmd { Side = e > 0f ? -1f : 1f, Yaw = Heading(s, 180f) };
+        }
         /// <summary>Air-strafe autopilot: aim along the velocity and alternate strafe sides, auto-hopping.</summary>
         private static MoveCmd StrafeBot(int tick, MoveState s, float startYaw, int runUpTicks)
         {

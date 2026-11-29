@@ -53,7 +53,7 @@ namespace HowToHunt.Core
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startLifetime = Lifetime;
             main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.12f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.06f);
             main.startColor = new Color(1f, 1f, 1f, 0.9f);
             main.maxParticles = 6000;
             main.gravityModifier = 0f;

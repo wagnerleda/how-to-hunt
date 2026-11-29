@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbafa48ccb6c52d4fb43e0e8edc3e783, type: 3}
+  m_Name: Quest_the_frozen_peak
+  m_EditorClassIdentifier: HowToHunt.Economy::HowToHunt.Economy.QuestDefinition
+  _key: quest.the_frozen_peak
+  _displayName: The Frozen Peak
+  _description: Earn 2,000 coins selling your catch
+  Giver: {fileID: 11400000, guid: 05ac378e0d9d9ab4c833c70a78799b4f, type: 2}
+  Requires: {fileID: 11400000, guid: 5f016811a88d174479cf3edd381fdecf, type: 2}
+  Objective: 4
+  Prey: {fileID: 0}
+  Count: 2000
+  RewardCoins: 600
+  Unlocks: mountain_route
+  Offer: Past the south rocks there's a slide down to the mountain. Earn 2,000 coins and I'll show you the way through the rockfall.
+  Task: Earn 2,000 coins selling your catch
+  Waiting: Keep selling. Rosa pays double.
+  Done: 'The south trail''s open. Surf down to the peak, and pack something warm: it''s always snowing there.'
+  Order: 25

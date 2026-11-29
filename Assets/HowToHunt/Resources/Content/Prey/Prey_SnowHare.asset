@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2876ba8925b5104082614fae68a5006, type: 3}
+  m_Name: Prey_SnowHare
+  m_EditorClassIdentifier: HowToHunt.Hunting::HowToHunt.Hunting.PreyDefinition
+  _key: prey.snow_hare
+  _displayName: Snow Hare
+  _description: 'White on white: you see it when it runs. Quick and wary; a Sturdy Net holds it.'
+  Allowed: 3
+  MaxHealth: 14
+  CaptureDifficulty: 2
+  MinKillTier: 1
+  OverkillRatio: 3
+  Hitboxes:
+  - A: {x: 0, y: 0.2, z: -0.12}
+    B: {x: 0, y: 0.22, z: 0.1}
+    Radius: 0.15
+    WeakPoint: 0
+  - A: {x: 0, y: 0.33, z: 0.16}
+    B: {x: 0, y: 0.35, z: 0.24}
+    Radius: 0.09
+    WeakPoint: 1
+  BaseValue: 24
+  TrophiesOnKill: 1
+  FoodHealth: 9
+  Movement: 1
+  WalkSpeed: 1.1
+  FleeSpeed: 8.6
+  FleeRadius: 9
+  SightRange: 22
+  HearingRange: 50
+  Wariness: 1.1
+  CalmDownSeconds: 3
+  WanderRadius: 18
+  StunSeconds: 0.15
+  StaminaSeconds: 4.5
+  TiredSpeed: 5.5
+  HalfExtents: {x: 0.15, y: 0.18, z: 0.24}
+  Aggression: 0
+  AggroRange: 20
+  LeashRadius: 40
+  AttackRange: 1.8
+  AttackWindup: 0.6
+  AttackCooldown: 1.5
+  AttackDamage: 15
+  AttackPush: 7
+  PoisonDamagePerSecond: 0
+  PoisonSeconds: 0
+  ChargeSpeed: 7
+  ProvokeSeconds: 8
+  RegenPerSecond: 0
+  SlamEvery: 0
+  SlamRadius: 5
+  SlamWindup: 1
+  SlamDamage: 40
+  SlamPush: 12
+  SlamDodgeHeight: 0.5
+  PounceRange: 0
+  PounceSpeed: 15
+  PounceWindup: 0.55
+  PounceCooldown: 6
+  EnrageBelow: 0
+  EnrageTempo: 0.75
+  EnrageSpeed: 1.1
+  IsBoss: 0
+  BossTitle: 
+  BossRewardCoins: 0
+  BossRewardTrophies: 0
+  Visual: {fileID: 7278706131269393726, guid: a6c616765997c114ea0d14f24a670198, type: 3}
+  VisualScale: 1
+  Noun: a snow hare
+  BloodColor: {r: 0.75, g: 0.06, b: 0.06, a: 1}
+  GibColor: {r: 0.92, g: 0.92, b: 0.95, a: 1}
+  GibCount: 5
+  Voice: 0
+  StackSize: 2

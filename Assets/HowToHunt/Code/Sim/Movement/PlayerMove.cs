@@ -22,6 +22,10 @@ namespace HowToHunt.Sim.Movement
         private const float OverClip = 1.001f;
         /// <summary>1 Source unit/s, used to push off a plane we keep touching.</summary>
         private const float NudgeSpeed = 0.0254f;
+        /// <summary>How far below the hull a rope looks for the rock face it runs along, and how hard it leans into it.</summary>
+        private const float RopeProbe = 1.6f, RopeCling = -0.03f; // slightly off the face: leaning in catches on the terrain's seams
+        /// <summary>Unsticking: how far (m) and in what steps a hull found inside geometry is nudged to the nearest free spot.</summary>
+        private const float UnstickStep = 0.1f, UnstickReach = 1.2f;
 
         /// <summary>
         /// A gun's shove (How to Fish's knockback): backwards along the view, part of the command so prediction and the
@@ -52,6 +56,7 @@ namespace HowToHunt.Sim.Movement
                 return;
             }
 
+            Unstick(ref s, cfg, world);
             CategorizePosition(ref s, cfg, world);
             ApplyPush(ref s, in cmd, cfg, dt);
             bool wasOnGround = s.OnGround;
@@ -211,10 +216,51 @@ namespace HowToHunt.Sim.Movement
             {
                 var look = new Vector3(MathF.Sin(yaw) * MathF.Cos(pitch), -MathF.Sin(pitch), MathF.Cos(yaw) * MathF.Cos(pitch));
                 Vector3 wish = look * Math.Clamp(cmd.Forward, -1f, 1f) + Right(cmd.Yaw) * Math.Clamp(cmd.Side, -1f, 1f);
+                // Against a rock face (a rope up a slope), follow the face: the move is laid along the rock under you
+                // and leans into it a little, so looking up doesn't lift you off the rope (owner's ropes on the peak).
+                TraceResult under = world.TraceBox(s.Position, s.Position - new Vector3(0f, RopeProbe, 0f), ext);
                 float len = wish.Length();
-                s.Velocity = len > 1e-3f ? wish / len * (cfg.RopeSpeed * MathF.Min(1f, len)) : Vector3.Zero;
+                if (len > 1e-3f && under.Hit && !under.StartSolid && under.Normal.Y < cfg.StandableNormalY)
+                {
+                    Vector3 n = under.Normal;
+                    Vector3 along = wish - n * Vector3.Dot(wish, n);
+                    if (along.LengthSquared() > 1e-6f) wish = Vector3.Normalize(along) * MathF.Min(1f, len) - n * RopeCling;
+                    len = MathF.Min(1f, wish.Length());
+                }
+                s.Velocity = len > 1e-3f ? Vector3.Normalize(wish) * (cfg.RopeSpeed * len) : Vector3.Zero;
             }
             FlyMove(ref s.Position, ref s.Velocity, ext, world, dt, airborne: false);
+        }
+
+        /// <summary>
+        /// A hull that starts the tick inside geometry (a seam between terrain prisms, a prop that spawned on you) can't
+        /// move at all: nudge it to the nearest free spot, up first, then sideways (Source's CheckStuck). One trace when
+        /// nothing is wrong; deterministic like the rest.
+        /// </summary>
+        private static void Unstick(ref MoveState s, MoveConfig cfg, ICollisionWorld world)
+        {
+            Vector3 ext = cfg.Hull(s.Ducked);
+            if (!world.TraceBox(s.Position, s.Position, ext).StartSolid) return;
+            for (float d = UnstickStep; d <= UnstickReach + 1e-4f; d += UnstickStep)
+            {
+                for (int k = 0; k < 7; k++)
+                {
+                    Vector3 o = k switch
+                    {
+                        0 => new Vector3(0f, d, 0f),
+                        1 => new Vector3(d, 0f, 0f),
+                        2 => new Vector3(-d, 0f, 0f),
+                        3 => new Vector3(0f, 0f, d),
+                        4 => new Vector3(0f, 0f, -d),
+                        5 => new Vector3(0f, -d, 0f),
+                        _ => new Vector3(d * 0.7f, d * 0.7f, 0f),
+                    };
+                    Vector3 p = s.Position + o;
+                    if (world.TraceBox(p, p, ext).StartSolid) continue;
+                    s.Position = p;
+                    return;
+                }
+            }
         }
         private static void NoclipMove(ref MoveState s, in MoveCmd cmd, MoveConfig cfg, float dt)
         {

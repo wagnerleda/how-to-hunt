@@ -24,8 +24,10 @@ namespace HowToHunt.Editor
         private const double MountainExpectedSale = 420;
         private const float MountainPriceMultiplier = 3f;
         private const int RopeLegs = 10;
-        private const float RopeZig = 7f, RopeAbove = 0.9f, RopePiece = 4f, RopeVolumeWidth = 2.4f, RopeVolumeThickness = 3.4f;
+        private const float RopeZig = 4f, RopeAbove = 0.9f, RopePiece = 3f, RopeVolumeWidth = 4.5f, RopeVolumeThickness = 6f, RopeVolumeLift = 1.2f;
         private const float StormFog = 150f;
+        private const float JunctionSize = 6f;   // the roomy climbing volume where two ropes meet
+        private const float LedgeAside = 5.4f; // a ledge's centre from the rope, sideways (clear of the rope's climbing volume)
         private static readonly Color StormFogColor = new Color(0.8f, 0.84f, 0.9f, 1f);
 
         // The map hangs off the end of the route: its north edge is just past the last ramp. Properties, not fields:
@@ -213,7 +215,7 @@ namespace HowToHunt.Editor
             for (int k = 0; k < 48; k++)
             {
                 float mid = (lo + hi) * 0.5f;
-                if (OutsideMountains(c.x + dir.x * mid, c.z + dir.y * mid) < outward - MBand) lo = mid; else hi = mid;
+                if (OutsideMountains(c.x + dir.x * mid, c.z + dir.y * mid) < outward) lo = mid; else hi = mid;
             }
             return new Vector3(c.x + dir.x * lo, 0f, c.z + dir.y * lo);
         }
@@ -275,7 +277,11 @@ namespace HowToHunt.Editor
             for (int k = 0; k < RopeLegs; k++)
             {
                 Vector3 a = RopeLedge(k), b = RopeLedge(k + 1);
-                if (k > 0) RopeLedgeSlab(ropes, $"Ledge {k}", a);
+                if (k > 0)
+                {
+                    RopeLedgeSlab(ropes, $"Ledge {k}", a, RopeLedge(k - 1), b);
+                    JunctionVolume(volumes, $"Junction {k} (climb)", a);
+                }
                 Post(ropes, $"Stake {k}", a);
                 // The rope follows the face: short pieces just above the rock, each with its climbing volume.
                 float flat = new Vector2(b.x - a.x, b.z - a.z).magnitude;
@@ -317,7 +323,7 @@ namespace HowToHunt.Editor
             vol.name = name + " (climb)";
             Object.DestroyImmediate(vol.GetComponent<Collider>());
             vol.transform.SetParent(volumes, false);
-            vol.transform.SetPositionAndRotation(mid + rot * new Vector3(0f, 0.3f, 0f), rot);
+            vol.transform.SetPositionAndRotation(mid + rot * new Vector3(0f, RopeVolumeLift, 0f), rot);
             vol.transform.localScale = new Vector3(RopeVolumeWidth, RopeVolumeThickness, len + 0.8f);
             vol.GetComponent<MeshRenderer>().enabled = false;
             SimBrush brush = vol.AddComponent<SimBrush>();
@@ -325,13 +331,40 @@ namespace HowToHunt.Editor
             brush.Surface = SurfaceFlags.Climb;
         }
 
-        /// <summary>A rock ledge sticking out of the face: somewhere to stand between two ropes.</summary>
-        private static void RopeLedgeSlab(Transform ropes, string name, Vector3 at)
+        /// <summary>
+        /// A rock ledge beside a rope junction (never on the rope's path: climbing into its underside would stop you):
+        /// strafe off the rope onto it to rest, strafe back on to go on.
+        /// </summary>
+        private static void RopeLedgeSlab(Transform ropes, string name, Vector3 at, Vector3 below, Vector3 above)
         {
-            float top = at.y + 0.15f;
             Vector3 c = PeakCenter;
-            float yaw = Mathf.Atan2(at.x - c.x, at.z - c.z) * Mathf.Rad2Deg; // faces out from the peak
-            Box(ropes, name, new Vector3(at.x, top - 1.7f, at.z), new Vector3(5f, 3.4f, 4.5f), "CliffDark", yaw);
+            float outAngle = Mathf.Atan2(at.x - c.x, at.z - c.z);
+            var tangent = new Vector3(Mathf.Cos(outAngle), 0f, -Mathf.Sin(outAngle));
+            // The ropes zigzag: both leave the junction toward the same side, so the ledge goes on the other side (outside the turn).
+            float side = Vector3.Dot(at - (below + above) * 0.5f, tangent) >= 0f ? 1f : -1f;
+            Vector3 p = at + tangent * (side * LedgeAside);
+            float top = MountainHeight(p.x, p.z) + 0.15f;
+            Box(ropes, name, new Vector3(p.x, top - 1.7f, p.z), new Vector3(4f, 3.4f, 4.5f), "CliffDark", outAngle * Mathf.Rad2Deg);
+        }
+
+        /// <summary>
+        /// Where two ropes meet the route turns sharply (it zigzags): a roomy climbing volume round the turn, so the
+        /// momentum of one rope doesn't carry you out of reach before the next catches you.
+        /// </summary>
+        private static void JunctionVolume(Transform volumes, string name, Vector3 at)
+        {
+            Vector3 c = PeakCenter;
+            float outAngle = Mathf.Atan2(at.x - c.x, at.z - c.z) * Mathf.Rad2Deg;
+            GameObject vol = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            vol.name = name;
+            Object.DestroyImmediate(vol.GetComponent<Collider>());
+            vol.transform.SetParent(volumes, false);
+            vol.transform.SetPositionAndRotation(at + new Vector3(0f, RopeAbove, 0f), Quaternion.Euler(0f, outAngle, 0f));
+            vol.transform.localScale = new Vector3(JunctionSize, JunctionSize, JunctionSize);
+            vol.GetComponent<MeshRenderer>().enabled = false;
+            SimBrush brush = vol.AddComponent<SimBrush>();
+            brush.Shape = SimBrush.ShapeKind.Box;
+            brush.Surface = SurfaceFlags.Climb;
         }
 
         private static void Post(Transform ropes, string name, Vector3 at) =>
@@ -365,10 +398,6 @@ namespace HowToHunt.Editor
                     GameObject slab = Box(summit, rock ? "Rock Patch" : "Ice", new Vector3(wx, SummitY + 0.06f - 0.2f, wz), new Vector3(tile + 0.02f, 0.4f, tile + 0.02f), rock ? "CliffDark" : "Ice");
                     if (!rock) slab.GetComponent<SimBrush>().Surface = SurfaceFlags.Ice;
                 }
-            // A few stones on the rock patches, so they read from afar.
-            foreach (Vector4 p in patches)
-                for (int k = 0; k < 2; k++)
-                    Prop(summit, "rock_smallA", new Vector3(p.x, 0f, p.y) + Ring(rng, 1f, p.z - 1f), 3f, rng, collide: false);
 
             // The lip: a rock ring, open where the last rope comes over the edge.
             Transform ring = Group(summit, "Summit Rocks (collision)");

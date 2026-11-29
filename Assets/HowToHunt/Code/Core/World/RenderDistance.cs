@@ -78,6 +78,10 @@ namespace HowToHunt.Core
             _tintWeight = Mathf.MoveTowards(_tintWeight, tinted ? 1f : 0f, TintRate * Time.unscaledDeltaTime);
             if (_tintWeight <= 0f) _dayFog = RenderSettings.fogColor;
             else RenderSettings.fogColor = Color.Lerp(_dayFog, new Color(_shownTint.r, _shownTint.g, _shownTint.b, 1f), _tintWeight);
+            // A storm hides the sky too: past half way the camera clears to the fog colour instead of the blue sky.
+            CameraClearFlags clear = _tintWeight > 0.5f ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
+            if (cam.clearFlags != clear) cam.clearFlags = clear;
+            if (clear == CameraClearFlags.SolidColor) cam.backgroundColor = RenderSettings.fogColor;
             if (cam == _camera && Mathf.Approximately(d, _applied)) return;
             _camera = cam;
             _applied = d;
