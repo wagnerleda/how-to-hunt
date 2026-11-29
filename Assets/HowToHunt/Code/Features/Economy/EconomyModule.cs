@@ -79,6 +79,7 @@ namespace HowToHunt.Economy
             NetSession.ManagerCreated += OnManagerCreated;
             NetSession.SessionEnded += EconomyNet.Detach;
             PlayerMotor.LocalPlayerStarted += OnLocalPlayer;
+            EconomyNet.LocalChanged += OnLocalChanged;
             EventBus.Subscribe<PreyTakenDown>(EconomyNet.OnPreyTakenDown);
             EventBus.Subscribe<BossDefeated>(EconomyNet.OnBossDefeated);
         }
@@ -88,6 +89,7 @@ namespace HowToHunt.Economy
             NetSession.ManagerCreated -= OnManagerCreated;
             NetSession.SessionEnded -= EconomyNet.Detach;
             PlayerMotor.LocalPlayerStarted -= OnLocalPlayer;
+            EconomyNet.LocalChanged -= OnLocalChanged;
             EventBus.Unsubscribe<PreyTakenDown>(EconomyNet.OnPreyTakenDown);
             EventBus.Unsubscribe<BossDefeated>(EconomyNet.OnBossDefeated);
             EconomyNet.Detach();
@@ -96,5 +98,8 @@ namespace HowToHunt.Economy
         private static void OnManagerCreated(NetworkManager m) => EconomyNet.Attach(m);
 
         private static void OnLocalPlayer(PlayerMotor motor) => EconomyNet.SendJoin();
+
+        /// <summary>Wear the snowshoes the profile owns (the movement input carries them; the host checks).</summary>
+        private static void OnLocalChanged(EconomyStateBroadcast _) => PlayerInputSampler.Snowshoes = EconomyNet.OwnsSnowshoes(EconomyNet.Local);
     }
 }

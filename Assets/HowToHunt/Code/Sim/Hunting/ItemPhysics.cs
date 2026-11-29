@@ -28,6 +28,10 @@ namespace HowToHunt.Sim.Hunting
         private const float RestSpeed = 0.9f;
         private const float ImpactGrip = 0.55f;  // share of sliding speed lost when it lands
         private const float RollDegreesPerMetre = 140f; // cosmetic roll while sliding on the ground
+        // On snow or ice that isn't flat (owner, 2026-11-29: a goat killed on the slopes must slide down to where you can
+        // get it): little friction and no settling until the slope flattens out.
+        private const float SnowFriction = 1.2f;
+        private const float SnowFlatNormalY = 0.97f;
 
         public static void Step(ref ItemBody b, ICollisionWorld world, Vector3 halfExtents, float dt)
         {
@@ -35,6 +39,7 @@ namespace HowToHunt.Sim.Hunting
             b.Velocity.Y -= Gravity * dt;
             Vector3 remaining = b.Velocity * dt;
             bool grounded = false;
+            bool snowSlope = false;
             for (int bump = 0; bump < 3 && remaining.LengthSquared() > 1e-8f; bump++)
             {
                 TraceResult tr = world.TraceBox(b.Position, b.Position + remaining, halfExtents);
@@ -57,6 +62,7 @@ namespace HowToHunt.Sim.Hunting
                     if (n.Y > 0.7f && into < -1f) b.Velocity -= (b.Velocity - Vector3.Dot(b.Velocity, n) * n) * ImpactGrip;
                 }
                 if (n.Y > 0.7f) grounded = true;
+                if ((tr.Surface & (SurfaceFlags.Snow | SurfaceFlags.Ice)) != 0 && n.Y < SnowFlatNormalY) snowSlope = true;
                 remaining = (remaining * (1f - tr.Fraction));
                 remaining -= Vector3.Dot(remaining, n) * n;
             }
@@ -64,10 +70,10 @@ namespace HowToHunt.Sim.Hunting
             {
                 var flat = new Vector3(b.Velocity.X, 0f, b.Velocity.Z);
                 float speed = flat.Length();
-                float drop = GroundFriction * dt;
+                float drop = (snowSlope ? SnowFriction : GroundFriction) * dt;
                 flat = speed > drop ? flat * ((speed - drop) / speed) : Vector3.Zero;
                 b.Velocity = new Vector3(flat.X, b.Velocity.Y, flat.Z);
-                if (b.Velocity.Length() < RestSpeed)
+                if (!snowSlope && b.Velocity.Length() < RestSpeed)
                 {
                     b.Velocity = Vector3.Zero;
                     b.Resting = true;

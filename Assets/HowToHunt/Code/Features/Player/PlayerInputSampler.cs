@@ -59,6 +59,9 @@ namespace HowToHunt.Player
         /// <summary>Held weapon weight class 0..3, set by the tools feature (heavy weapons slow you down).</summary>
         public static int LoadLevel { get; set; }
 
+        /// <summary>The local hunter wears snowshoes (set by the economy from the profile; the host checks it).</summary>
+        public static bool Snowshoes { get; set; }
+
         /// <summary>Mouse sensitivity multiplier (aiming down a zoomed sight turns slower).</summary>
         public static float SensitivityScale { get; set; } = 1f;
 
@@ -179,6 +182,7 @@ namespace HowToHunt.Player
             if (KeyBindings.IsPressed(GameAction.Crouch)) cmd.Buttons |= MoveButtons.Duck;
             if (KeyBindings.IsPressed(GameAction.Sprint)) cmd.Buttons |= MoveButtons.Sprint;
             cmd.Buttons |= MoveCmd.LoadButtons(LoadLevel);
+            if (Snowshoes) cmd.Buttons |= MoveButtons.Snowshoes;
             if (MovementCvars.ClientAutoHop.Value) cmd.Buttons |= MoveButtons.AutoHop;
             _jumpLatched = false;
             return cmd;

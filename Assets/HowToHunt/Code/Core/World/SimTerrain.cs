@@ -16,6 +16,10 @@ namespace HowToHunt.Core
         [SerializeField] private int _countX;
         [SerializeField] private int _countZ;
         [SerializeField] private float[] _heights = System.Array.Empty<float>();
+        [Tooltip("What the ground is (Snow: you glide on it).")]
+        [SerializeField] private SurfaceFlags _surface = SurfaceFlags.None;
+
+        public SurfaceFlags Surface { get => _surface; set => _surface = value; }
 
         private Heightfield _field;
 

@@ -34,7 +34,7 @@ namespace HowToHunt.Core
             World.Clear();
             AddBrushes(World);
             foreach (SimTerrain t in Object.FindObjectsByType<SimTerrain>(FindObjectsInactive.Exclude))
-                t.Field?.AddBrushes(World);
+                t.Field?.AddBrushes(World, surface: t.Surface);
         }
 
         /// <summary>Only the SimBrush geometry (no terrain): what the movement-lab replay tests run against.</summary>

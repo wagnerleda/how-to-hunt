@@ -37,6 +37,8 @@ namespace HowToHunt.Sim.Collision
         Ice = 1 << 3,
         /// <summary>Not solid: a climbing rope's volume. Inside, you climb along your view instead of falling (InVolume).</summary>
         Climb = 1 << 4,
+        /// <summary>Snow (owner, 2026-11-29): crouch on it and you glide; too steep and you glide anyway (unless you wear snowshoes).</summary>
+        Snow = 1 << 5,
     }
 
     public interface ICollisionWorld

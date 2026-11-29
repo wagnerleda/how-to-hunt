@@ -12,7 +12,7 @@ namespace HowToHunt.Core
     public sealed class Snowfall : MonoBehaviour
     {
         public static readonly FloatCvar Amount = new FloatCvar("r_snow", 1f, "Snowstorm flakes, as a multiple of the default (0 = none). Lower is faster.", CvarFlags.Archive, 0f, 2f);
-        public static readonly FloatCvar WindVolume = new FloatCvar("cl_storm_volume", 0.45f, "Volume of the storm's wind.", CvarFlags.Archive, 0f, 1f);
+        public static readonly FloatCvar WindVolume = new FloatCvar("cl_storm_wind", 0.18f, "Volume of the storm's wind (2026-11-29: quieter than the first version).", CvarFlags.Archive, 0f, 1f);
 
         [Tooltip("Where it snows (the map, with some headroom).")]
         [SerializeField] private Bounds _area;

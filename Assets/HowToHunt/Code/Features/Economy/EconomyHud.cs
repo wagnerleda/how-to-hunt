@@ -155,6 +155,7 @@ namespace HowToHunt.Economy
                     if (u.Effect == UpgradeEffect.UnlockTool && u.Tool != null)
                         HuntFeedback.Message($"{u.Tool.DisplayName} unlocked: it's in your inventory bar.");
                     if (u.Effect == UpgradeEffect.InventorySlots) HuntFeedback.Message($"+{u.Value:0} inventory slots.");
+                    if (u.Effect == UpgradeEffect.Snowshoes) HuntFeedback.Message("Snowshoes on: no more sliding on ice or steep snow. Crouch to glide when you want to.");
                     if (u.IsBait && u.Summons != null) HuntFeedback.Message($"You set out the {u.DisplayName}. {u.Summons.BossTitle} is coming out of its den!", warning: true);
                     break;
                 }
@@ -254,6 +255,14 @@ namespace HowToHunt.Economy
             string key = KeyBindings.DisplayName(GameAction.Interact);
             ContentDefinition def = ContentRegistry.Get<ContentDefinition>(new Foundation.ContentId(w.Item.Content));
             string name = def != null ? def.DisplayName : "item";
+            // A full bag: picking up swaps it with what is in your hands (2026-11-29).
+            EconomyProfile me = EconomyNet.Local;
+            if (!me.Inventory.CanAdd(w.Item, EconomyProfile.StackSize(w.Item.Content)))
+            {
+                ItemStack held = me.Inventory[InventoryBar.Selected];
+                ContentDefinition mine = held.IsEmpty ? null : ContentRegistry.Get<ContentDefinition>(new Foundation.ContentId(held.Content));
+                return mine != null ? $"[{key}] Swap your {mine.DisplayName} for the {name}" : $"[{key}] Pick up {name}";
+            }
             if (w.Item.Kind == ItemKind.Tool) return $"[{key}] Pick up {name}";
             string how = w.Item.Captured ? "caught" : w.Item.Quality == CarcassQuality.Ruined ? "ruined" : "killed";
             string count = w.Item.Count > 1 ? $" x{w.Item.Count}" : string.Empty;

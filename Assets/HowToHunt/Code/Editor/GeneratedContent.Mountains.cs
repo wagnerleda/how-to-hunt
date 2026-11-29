@@ -219,6 +219,21 @@ namespace HowToHunt.Editor
 
         private static void BuildMountainNpcsAndQuests()
         {
+            // Snowshoes (owner, 2026-11-29): bought once, worn for good; no slipping on ice, no gliding down steep snow unless
+            // you crouch. Sold at any outfitter (Wren, and the stall at Storm Camp).
+            Asset<UpgradeDefinition>("Upgrades/Upgrade_Snowshoes", "upgrade.snowshoes", "Snowshoes",
+                "Wide woven frames: you stand firm on ice and steep snow. Crouch to glide when you want to.", u =>
+            {
+                u.Tool = null;
+                u.Effect = UpgradeEffect.Snowshoes;
+                u.Value = 0f;
+                u.CostCoins = 600;
+                u.SortOrder = 200;
+                u.Requires = null;
+                u.Unlisted = false;
+                u.SoldByGunsmith = false;
+            });
+
             NpcDefinition inga = Npc("mountain_trader", "Inga", "Mountain Trader", "Keeps the trading post at Storm Camp, at the foot of the peak. Pays three times the Plains price: almost nobody comes up here.", CampStationKind.Sell,
                 "You came down that slide in this weather? Sit, warm up.",
                 "Furs sell well up here. Bring white ones.",

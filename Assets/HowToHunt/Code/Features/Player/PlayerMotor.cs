@@ -100,6 +100,9 @@ namespace HowToHunt.Player
 
         public static PlayerMotor Local { get; private set; }
 
+        /// <summary>Host: does this client own snowshoes? Set by the economy (null: everyone may wear them).</summary>
+        public static System.Func<int, bool> HostOwnsSnowshoes;
+
         private static readonly System.Collections.Generic.List<PlayerMotor> Spawned = new System.Collections.Generic.List<PlayerMotor>(8);
 
         /// <summary>All spawned players on this machine (for footsteps, HUD, bots).</summary>
@@ -213,6 +216,8 @@ namespace HowToHunt.Player
             }
 
             MoveCmd cmd = rd.ToCmd();
+            // Snowshoes are bought: the host only honours them for hunters who own a pair.
+            if (IsServerStarted && cmd.Has(MoveButtons.Snowshoes) && HostOwnsSnowshoes != null && !HostOwnsSnowshoes(OwnerId)) cmd.Buttons &= ~MoveButtons.Snowshoes;
             PlayerMove.Step(ref _state, in cmd, MovementCvars.Config, SimWorld.Current, (float)TimeManager.TickDelta);
             ZoneEvent zoneEvent = ApplyZones(out float newYaw);
             // Feedback only for real ticks: replays during reconciliation would double the sounds and camera kicks.

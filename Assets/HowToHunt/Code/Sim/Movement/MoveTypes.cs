@@ -18,6 +18,8 @@ namespace HowToHunt.Sim.Movement
         /// <summary>Two bits: how heavy the held weapon is (0 light .. 3 very heavy). Heavy weapons slow you down.</summary>
         LoadLow = 1 << 4,
         LoadHigh = 1 << 5,
+        /// <summary>Wearing snowshoes (owner, 2026-11-29): no slipping on ice, no gliding down steep snow unless you crouch.</summary>
+        Snowshoes = 1 << 6,
     }
 
     public enum MoveMode : byte
@@ -152,11 +154,15 @@ namespace HowToHunt.Sim.Movement
         /// <summary>On ice (owner, 2026-11-29): friction and ground grip as a share of normal ground.</summary>
         public float IceFriction = 0.06f;
         public float IceAccelerate = 0.18f;
-        /// <summary>Climbing ropes: speed along the view, sliding down (crouch), the push of jumping off, and how long before you can grab again.</summary>
+        /// <summary>Climbing ropes: speed along the view, the push of jumping off, and how long before you can grab again.</summary>
         public float RopeSpeed = 3.4f;
-        public float RopeSlideSpeed = 7f;
         public float RopeJumpOff = 4f;
         public float RopeRegrab = 0.4f;
+        /// <summary>Gliding on snow (crouched, or on snow steeper than GlideAutoNormalY without snowshoes): friction and grip as a share of normal ground.</summary>
+        public float GlideFriction = 0.03f;
+        public float GlideAccelerate = 0.12f;
+        /// <summary>Snow steeper than this (ground normal Y; 0.82 is about 35 degrees) glides you down by itself.</summary>
+        public float GlideAutoNormalY = 0.82f;
 
         public Vector3 Hull(bool ducked) => ducked ? new Vector3(HullHalfExtents.X, DuckHalfHeight, HullHalfExtents.Z) : HullHalfExtents;
 

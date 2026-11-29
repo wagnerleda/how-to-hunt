@@ -158,6 +158,7 @@ namespace HowToHunt.Editor
             var rng = new System.Random(20261129);
             SimTerrain previous = _terrain;
             _terrain = BuildMountainTerrain(root);
+            _terrain.Surface = SurfaceFlags.Snow; // you glide on it (crouched, or where it is steep)
 
             BuildMountainBoundary(root, rng);
             BuildStormCamp(root, props, zones, signs);
@@ -241,6 +242,8 @@ namespace HowToHunt.Editor
             Prop(camp, "log_stack", c + new Vector3(10f, 0f, -6f), 3f, rng, collide: true, yaw: 0f);
             Station(camp, signs, CampStationKind.Sell, "Storm Camp Trading Post", "STORM CAMP TRADING POST\n<size=55%>mountain prices x3</size>",
                 c + new Vector3(8f, 0f, -1f), 90f, "npc.mountain_trader", MountainExpectedSale, MountainPriceMultiplier);
+            Station(camp, signs, CampStationKind.Shop, "Storm Camp Outfitter", "OUTFITTER\n<size=55%>snowshoes for the ice and the slopes</size>",
+                c + new Vector3(-8f, 0f, -1f), 270f);
             BuildTotem(camp, GeneratedContent.RegionMountains, c + new Vector3(-6f, 0f, 10f), 180f);
 
             // The movement lab's test pad (the lab is the test zone: every map has a pad there).
@@ -374,7 +377,7 @@ namespace HowToHunt.Editor
 
         /// <summary>
         /// The flat top, the future boss arena: ice tiles you slide on, a few scarce patches of dark rock where you can stand
-        /// still, and a ring of rocks round the lip (open where the ropes arrive).
+        /// still, and nothing round the lip: you glide off it and down the mountain.
         /// </summary>
         private static void BuildSummit(Transform root, System.Random rng)
         {
@@ -399,21 +402,7 @@ namespace HowToHunt.Editor
                     if (!rock) slab.GetComponent<SimBrush>().Surface = SurfaceFlags.Ice;
                 }
 
-            // The lip: a rock ring, open where the last rope comes over the edge.
-            Transform ring = Group(summit, "Summit Rocks (collision)");
-            const int segments = 40;
-            Vector3 entry = RopeLedge(RopeLegs);
-            float entryAngle = Mathf.Atan2(entry.x - c.x, entry.z - c.z);
-            for (int i = 0; i < segments; i++)
-            {
-                float a0 = i / (float)segments * Mathf.PI * 2f, a1 = (i + 1) / (float)segments * Mathf.PI * 2f;
-                float mid = (a0 + a1) * 0.5f;
-                if (Mathf.Abs(Mathf.DeltaAngle(mid * Mathf.Rad2Deg, entryAngle * Mathf.Rad2Deg)) < 9f) continue; // the way in
-                float r = SummitRadius + 1.5f;
-                var a = new Vector3(c.x + Mathf.Sin(a0) * r, 0f, c.z + Mathf.Cos(a0) * r);
-                var b = new Vector3(c.x + Mathf.Sin(a1) * r, 0f, c.z + Mathf.Cos(a1) * r);
-                RockWall(ring, $"Lip {i}", a, b, GroundY, SummitY + 5f, rng, "Cliff", "CliffDark");
-            }
+            // No wall round the lip (owner, 2026-11-29): you can glide off the top and all the way down.
         }
 
         // --- trees, rocks, animals ----------------------------------------------------------------------------------

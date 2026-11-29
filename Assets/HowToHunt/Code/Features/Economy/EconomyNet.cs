@@ -147,6 +147,8 @@ namespace HowToHunt.Economy
             Flags.Clear();
             WorldItems.Attach(m);
             // Using a tool requires carrying it (tools can be dropped, lost or picked up by someone else).
+            // Snowshoes are honoured only for hunters who bought a pair (2026-11-29).
+            PlayerMotor.HostOwnsSnowshoes = clientId => Ledger.TryGetValue(clientId, out EconomyProfile s) && OwnsSnowshoes(s);
             PlayerTools.HostHasTool = (clientId, tool) =>
                 HuntingCvars.AllTools.Value || (Ledger.TryGetValue(clientId, out EconomyProfile l) && l.Inventory.HasTool(tool));
             PlayerHealth.HostBledOut -= OnBledOut;
@@ -160,6 +162,7 @@ namespace HowToHunt.Economy
             Ledger.Clear();
             Flags.Clear();
             PlayerTools.HostHasTool = null;
+            PlayerMotor.HostOwnsSnowshoes = null;
             PlayerHealth.HostBledOut -= OnBledOut;
             WorldItems.Detach();
         }
@@ -204,7 +207,8 @@ namespace HowToHunt.Economy
         public static void RequestUnfitAttachment(uint tool, AttachmentSlot slot)
             => Request(new EconomyRequestBroadcast { Kind = (byte)EconomyRequestKind.UnfitAttachment, Tool = tool, Slot = (byte)slot });
 
-        public static void RequestPickUp(ushort item) => Request(new EconomyRequestBroadcast { Kind = (byte)EconomyRequestKind.PickUp, Item = item });
+        /// <summary>Pick up a world item; with a full bag it swaps with what is in the selected slot (owner, 2026-11-29).</summary>
+        public static void RequestPickUp(ushort item) => Request(new EconomyRequestBroadcast { Kind = (byte)EconomyRequestKind.PickUp, Item = item, Slot = (byte)InventoryBar.Selected });
 
         /// <param name="power">Charge 0..1 (how long Throw was held, capped).</param>
         public static void RequestThrow(int slot, Vector3 origin, Vector3 direction, float power)
@@ -288,7 +292,7 @@ namespace HowToHunt.Economy
             {
                 case EconomyRequestKind.Sell: Sell(conn, p); break;
                 case EconomyRequestKind.Buy: Buy(conn, p, req.Upgrade); break;
-                case EconomyRequestKind.PickUp: PickUp(conn, p, req.Item); break;
+                case EconomyRequestKind.PickUp: PickUp(conn, p, req.Item, req.Slot); break;
                 case EconomyRequestKind.Throw: Release(conn, p, req, thrown: true); break;
                 case EconomyRequestKind.Drop: Release(conn, p, req, thrown: false); break;
                 case EconomyRequestKind.ReclaimTools: Reclaim(conn, p); break;
@@ -472,7 +476,7 @@ namespace HowToHunt.Economy
             Send(conn, p, EconomyEvent.ToolsReturned, count: missing);
         }
 
-        private static void PickUp(NetworkConnection conn, EconomyProfile p, ushort itemId)
+        private static void PickUp(NetworkConnection conn, EconomyProfile p, ushort itemId, byte selected)
         {
             WorldItem w = WorldItems.Get(itemId);
             PlayerMotor motor = MotorOf(conn.ClientId);
@@ -480,7 +484,7 @@ namespace HowToHunt.Economy
             Vector3 eye = Eye(motor);
             if ((w.Body.Position.ToUnity() - eye).magnitude > WorldItems.PickupReach.Value + 0.8f) { Refuse(conn, p, EconomyRefusal.TooFar); return; }
             int stack = EconomyProfile.StackSize(w.Item.Content);
-            if (!p.Inventory.CanAdd(w.Item, stack)) { Refuse(conn, p, EconomyRefusal.InventoryFull, w.Item.Content); return; }
+            if (!p.Inventory.CanAdd(w.Item, stack)) { Swap(conn, p, w, selected, stack); return; }
             ItemStack item = w.Item;
             int left = p.Inventory.Add(item, stack);
             Vector3 at = w.Body.Position.ToUnity();
@@ -493,6 +497,29 @@ namespace HowToHunt.Economy
             Send(conn, p, EconomyEvent.PickedUp, content: item.Content, flags: item.Flags);
         }
 
+
+        /// <summary>
+        /// Host: the bag is full, so the item on the ground takes the selected slot's place and what was there drops where
+        /// it lay (owner, 2026-11-29: an exchange instead of an error). Tools you hold count like anything else.
+        /// </summary>
+        private static void Swap(NetworkConnection conn, EconomyProfile p, WorldItem w, byte selected, int stack)
+        {
+            if (selected >= p.Inventory.Capacity) { Refuse(conn, p, EconomyRefusal.InventoryFull, w.Item.Content); return; }
+            ItemStack held = p.Inventory[selected];
+            ItemStack item = w.Item;
+            Vector3 at = w.Body.Position.ToUnity();
+            WorldItems.HostRemove(w);
+            ItemStack taken = item;
+            if (taken.Count > stack) taken.Count = (ushort)stack;
+            p.Inventory.SetSlot(selected, taken);
+            if (!held.IsEmpty) WorldItems.HostSpawn(held, at, Vector3.up * 1.5f);
+            if (item.Count > taken.Count)
+            {
+                item.Count = (ushort)(item.Count - taken.Count);
+                WorldItems.HostSpawn(item, at, Vector3.zero);
+            }
+            Send(conn, p, EconomyEvent.PickedUp, content: taken.Content, flags: taken.Flags);
+        }
         private static void Release(NetworkConnection conn, EconomyProfile p, EconomyRequestBroadcast req, bool thrown)
         {
             PlayerMotor motor = MotorOf(conn.ClientId);
@@ -706,6 +733,17 @@ namespace HowToHunt.Economy
         public static EconomyProfile LedgerOf(int clientId) => Ledger.TryGetValue(clientId, out EconomyProfile p) ? p : null;
 
         /// <summary>Host cheat: give coins to a client and send them the ledger.</summary>
+
+        /// <summary>Does this profile own snowshoes (any upgrade with the Snowshoes effect)?</summary>
+        public static bool OwnsSnowshoes(EconomyProfile p)
+        {
+            for (int i = 0; i < p.Upgrades.Count; i++)
+            {
+                UpgradeDefinition u = ContentRegistry.Get<UpgradeDefinition>(new ContentId(p.Upgrades[i]));
+                if (u != null && u.Effect == UpgradeEffect.Snowshoes) return true;
+            }
+            return false;
+        }
         /// <summary>Host: has this hunter been to that section? (A totem only takes you where you have been.)</summary>
         public static bool HostHasDiscovered(int clientId, uint region) => Ledger.TryGetValue(clientId, out EconomyProfile p) && p.Discovered.Contains(region);
 

@@ -65,7 +65,8 @@ namespace HowToHunt.Sim.Movement
 
             // Climbing ropes (owner, 2026-11-29): inside a rope's volume you climb along your view instead of falling.
             if (s.RopeCooldown > 0f) s.RopeCooldown = MathF.Max(0f, s.RopeCooldown - dt);
-            s.OnRope = s.RopeCooldown <= 0f && world.InVolume(s.Position, SurfaceFlags.Climb);
+            // Crouching lets go: you glide past ropes instead of catching on them (owner, 2026-11-29).
+            s.OnRope = s.RopeCooldown <= 0f && !cmd.Has(MoveButtons.Duck) && world.InVolume(s.Position, SurfaceFlags.Climb);
             if (s.OnRope)
             {
                 RopeMove(ref s, in cmd, cfg, world, dt);
@@ -123,7 +124,21 @@ namespace HowToHunt.Sim.Movement
                 s.Velocity.Y = 0f;
                 float friction = s.GroundTime < cfg.LandGraceSeconds ? cfg.LandGraceFriction : 1f;
                 float grip = 1f;
-                if ((s.GroundSurface & SurfaceFlags.Ice) != 0) { friction *= cfg.IceFriction; grip = cfg.IceAccelerate; } // ice: you slide
+                bool shoes = cmd.Has(MoveButtons.Snowshoes);
+                if ((s.GroundSurface & SurfaceFlags.Ice) != 0 && !shoes) { friction *= cfg.IceFriction; grip = cfg.IceAccelerate; } // ice: you slide
+                // Snow (owner, 2026-11-29): crouch and you glide down the slope; too steep and you glide anyway, unless
+                // you wear snowshoes. Little friction or grip, and gravity pulls you along the slope.
+                bool snowy = (s.GroundSurface & (SurfaceFlags.Snow | SurfaceFlags.Ice)) != 0;
+                if (snowy && (cmd.Has(MoveButtons.Duck) || (!shoes && s.GroundNormal.Y < cfg.GlideAutoNormalY)))
+                {
+                    friction *= cfg.GlideFriction;
+                    grip = MathF.Min(grip, cfg.GlideAccelerate);
+                    Vector3 n = s.GroundNormal;
+                    var pull = new Vector3(0f, -cfg.Gravity, 0f);
+                    pull -= n * Vector3.Dot(pull, n); // gravity along the slope
+                    s.Velocity.X += pull.X * dt;
+                    s.Velocity.Z += pull.Z * dt;
+                }
                 s.GroundTime += dt;
                 ApplyFriction(ref s.Velocity, cfg, dt, friction);
                 Accelerate(ref s.Velocity, wishDir, wishSpeed, cfg.Accelerate * grip, dt);
@@ -186,7 +201,7 @@ namespace HowToHunt.Sim.Movement
 
         /// <summary>
         /// On a rope: no gravity, no friction. Forward and back move along the view (look up the rope and push forward
-        /// to climb), strafe moves sideways, crouch slides down fast, letting go of the keys hangs still. Jump lets go:
+        /// to climb), strafe moves sideways, letting go of the keys hangs still; crouching lets go (you glide). Jump lets go:
         /// a hop up and back, and a moment before any rope can catch you again. Collision keeps you on the rock.
         /// </summary>
         private static void RopeMove(ref MoveState s, in MoveCmd cmd, MoveConfig cfg, ICollisionWorld world, float dt)
@@ -208,27 +223,20 @@ namespace HowToHunt.Sim.Movement
                 FlyMove(ref s.Position, ref s.Velocity, ext, world, dt, airborne: true);
                 return;
             }
-            if (cmd.Has(MoveButtons.Duck))
+            var look = new Vector3(MathF.Sin(yaw) * MathF.Cos(pitch), -MathF.Sin(pitch), MathF.Cos(yaw) * MathF.Cos(pitch));
+            Vector3 wish = look * Math.Clamp(cmd.Forward, -1f, 1f) + Right(cmd.Yaw) * Math.Clamp(cmd.Side, -1f, 1f);
+            // Against a rock face (a rope up a slope), follow the face: the move is laid along the rock under you and
+            // lifts off it a hair, so looking up doesn't take you off the rope and the terrain's seams don't catch you.
+            TraceResult under = world.TraceBox(s.Position, s.Position - new Vector3(0f, RopeProbe, 0f), ext);
+            float len = wish.Length();
+            if (len > 1e-3f && under.Hit && !under.StartSolid && under.Normal.Y < cfg.StandableNormalY)
             {
-                s.Velocity = new Vector3(0f, -cfg.RopeSlideSpeed, 0f);
+                Vector3 n = under.Normal;
+                Vector3 along = wish - n * Vector3.Dot(wish, n);
+                if (along.LengthSquared() > 1e-6f) wish = Vector3.Normalize(along) * MathF.Min(1f, len) - n * RopeCling;
+                len = MathF.Min(1f, wish.Length());
             }
-            else
-            {
-                var look = new Vector3(MathF.Sin(yaw) * MathF.Cos(pitch), -MathF.Sin(pitch), MathF.Cos(yaw) * MathF.Cos(pitch));
-                Vector3 wish = look * Math.Clamp(cmd.Forward, -1f, 1f) + Right(cmd.Yaw) * Math.Clamp(cmd.Side, -1f, 1f);
-                // Against a rock face (a rope up a slope), follow the face: the move is laid along the rock under you
-                // and leans into it a little, so looking up doesn't lift you off the rope (owner's ropes on the peak).
-                TraceResult under = world.TraceBox(s.Position, s.Position - new Vector3(0f, RopeProbe, 0f), ext);
-                float len = wish.Length();
-                if (len > 1e-3f && under.Hit && !under.StartSolid && under.Normal.Y < cfg.StandableNormalY)
-                {
-                    Vector3 n = under.Normal;
-                    Vector3 along = wish - n * Vector3.Dot(wish, n);
-                    if (along.LengthSquared() > 1e-6f) wish = Vector3.Normalize(along) * MathF.Min(1f, len) - n * RopeCling;
-                    len = MathF.Min(1f, wish.Length());
-                }
-                s.Velocity = len > 1e-3f ? Vector3.Normalize(wish) * (cfg.RopeSpeed * len) : Vector3.Zero;
-            }
+            s.Velocity = len > 1e-3f ? Vector3.Normalize(wish) * (cfg.RopeSpeed * len) : Vector3.Zero;
             FlyMove(ref s.Position, ref s.Velocity, ext, world, dt, airborne: false);
         }
 

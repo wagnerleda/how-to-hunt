@@ -42,7 +42,7 @@ namespace HowToHunt.Sim.Collision
         }
 
         /// <summary>Adds one prism brush per triangle, reaching <paramref name="depth"/> below the lowest corner.</summary>
-        public int AddBrushes(BrushWorld world, float depth = 4f)
+        public int AddBrushes(BrushWorld world, float depth = 4f, SurfaceFlags surface = SurfaceFlags.None)
         {
             int added = 0;
             for (int z = 0; z < CountZ - 1; z++)
@@ -52,8 +52,8 @@ namespace HowToHunt.Sim.Collision
                     Vector3 v00 = Vertex(x, z), v10 = Vertex(x + 1, z), v01 = Vertex(x, z + 1), v11 = Vertex(x + 1, z + 1);
                     if (float.IsNaN(v00.Y) || float.IsNaN(v10.Y) || float.IsNaN(v01.Y) || float.IsNaN(v11.Y)) continue;
                     float bottom = MathF.Min(MathF.Min(v00.Y, v10.Y), MathF.Min(v01.Y, v11.Y)) - depth;
-                    world.Add(Brush.TerrainPrism(v00, v01, v11, bottom));
-                    world.Add(Brush.TerrainPrism(v00, v11, v10, bottom));
+                    world.Add(Brush.TerrainPrism(v00, v01, v11, bottom, surface));
+                    world.Add(Brush.TerrainPrism(v00, v11, v10, bottom, surface));
                     added += 2;
                 }
             }
