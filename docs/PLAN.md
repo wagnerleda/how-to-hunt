@@ -157,11 +157,22 @@ The hunt itself gets more physical and the prey smarter. Grind goes up.
 | 2 | Cook at any camp fire (Interact with a raw carcass in hand): the stack heals 2.5x and sells 1.4x | "cook their catch: higher HP gain and a better sale price" (owner's choice: camp fires) |
 | 3 | The Mountains: a ~920 m square map, one peak in the middle (300 m round at its foot, 380 m high, walkable at the foot, too steep above), wide snowy foothills, Storm Camp (Inga x3, Pema, a totem, a cooking fire), rock ridges all round | "a single, really wide and high mountain in the centre, a big area around it" |
 | 4 | Ropes up the north face, ledge to ledge, to the top: climb by looking up the rope and pushing forward, crouch slides down, jump lets go (new `Climb` volumes in the movement sim) | "ropes running along the mountain to climb it" |
-| 5 | The summit is a flat round arena of ice (you slide: new `Ice` surface) with a few scarce dark rock patches where you stand still, ringed by rocks; the boss comes later | "the top flattened, iced, slippery, scarce stable parts" |
+| 5 | The summit is a flat round arena of ice (you slide: new `Ice` surface) with a few scarce dark rock patches where you stand still, open all round (6.11); the boss comes later | "the top flattened, iced, slippery, scarce stable parts" |
 | 6 | A snowstorm over the whole level: 150 m fog, grey storm sky, blowing snow, wind | "submerged by a snowstorm that affects the view distance" |
 | 7 | Mountain animals: snow hare, ptarmigan, snow fox, mountain goat (lower slopes), grey wolf packs (attack on sight); five quests | "all the necessary mobs except the boss" |
 | 8 | The way in: a surf route of four ramps down from the desert's south rim, opened by Dusty's "The Frozen Peak" (earn 2,000 coins); `scripted_mountain_surf` proves it | owner's choices: surf route, a desert quest |
 | 9 | Movement unsticks a hull found inside geometry (Source's CheckStuck) | found while testing the ropes |
+
+## Phase 6.11: gliding, snowshoes, swapping (done 2026-11-29, awaiting the owner's play test)
+| # | Change | Owner request |
+|---|---|---|
+| 1 | A full bag no longer refuses a pick-up: the item on the ground swaps with the one in the selected slot (the prompt says "Swap your X for the Y") | "exchange the item on the ground with the one selected" |
+| 2 | The storm's wind is quieter (`cl_storm_wind`, 0.18) | "lower the sound of the wind" |
+| 3 | Crouch on the mountain's snow (or ice) and you glide down the slope with almost no friction; crouching lets go of ropes, so you glide past them | "glide down the mountain when they crouch; it catches on the rope" |
+| 4 | Snow steeper than ~35 degrees glides you down by itself (`sv_glide_steep`) | "when the slope is really harsh, glide down automatically" |
+| 5 | Snowshoes (600 coins, any outfitter; a new outfitter stall at Storm Camp): no slipping on ice, no gliding down steep snow; crouching still glides | "rackets that negate gliding on ice and the mountain slope" |
+| 6 | Carcasses (and anything dropped) slide down snowy slopes until the ground flattens: a goat killed high up ends at the foot | "killed mountain goats must glide down too" |
+| 7 | No rock ring round the summit arena: glide off it from anywhere | "no walls on the top arena" |
 
 ## Phase 7: traps and bigger prey
 - Traps: place them to hold difficult prey for an easier kill or catch.

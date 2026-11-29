@@ -79,11 +79,15 @@ body that returns a string). That is how most verification here is done (telepor
   cook prompt in `EconomyHud` (before talking to whoever sits at the fire), `CookingFire` on every `Campfire`.
 - **Ice and ropes** (`Sim/Movement/PlayerMove.cs`): `SurfaceFlags.Ice` brushes cut ground friction and grip
   (`sv_ice_friction`, `sv_ice_accelerate`); `SurfaceFlags.Climb` volumes are non-solid like water (`InVolume`) and
-  `RopeMove` takes over inside one: movement along the view laid onto the rock face under you, crouch slides, jump lets
+  `RopeMove` takes over inside one (not while crouched): movement along the view laid onto the rock face under you, jump lets
   go (`MoveState.RopeCooldown`). `Unstick` nudges a hull found inside geometry to the nearest free spot each tick.
+  Gliding: on `SurfaceFlags.Snow` (the mountain terrain, `SimTerrain.Surface`) or Ice ground, crouching or a slope
+  steeper than `sv_glide_steep` (unless `MoveButtons.Snowshoes`) cuts friction and adds gravity along the slope.
+  Snowshoes: an `UpgradeEffect.Snowshoes` upgrade; `PlayerInputSampler.Snowshoes` sets the button, the host checks
+  `PlayerMotor.HostOwnsSnowshoes`. Items slide on snowy slopes too (`ItemPhysics`).
   Tests: `IceAndRopeTests`. Rope geometry: `GrayboxSceneBuilder.BuildRopes` (short pieces just above the face, deep
   volumes, a roomy volume at each junction, ledges beside the junctions, never on the path).
-- **Snowstorm** (`Core/World/Snowfall.cs` on the Mountains root, `r_snow`, `cl_storm_volume`): blowing snow round the
+- **Snowstorm** (`Core/World/Snowfall.cs` on the Mountains root, `r_snow`, `cl_storm_wind`): blowing snow round the
   camera and wind inside its area. The short sight is the area's own fog (`StreamedArea` fog distance and colour;
   `RenderDistance.LevelFogColor` also turns the sky to the fog colour).
 - **Thorns** (`Core/World/ThornField.cs`): cactus boxes baked by the desert builder; the host pricks players who touch
