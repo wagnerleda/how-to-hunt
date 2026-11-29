@@ -85,6 +85,8 @@ namespace HowToHunt.Editor
             BuildPineForest(level, zones, signs);
             BuildRedDesert(level, zones, signs);
             BuildDesertRoute(level, zones, signs);
+            BuildMountainRoute(level, zones, signs);
+            BuildMountains(level, zones, signs);
             StreamAreas(level);
             SetTotemAreas(level);
 
@@ -408,7 +410,7 @@ namespace HowToHunt.Editor
         private static readonly (string name, bool route)[] Chain =
         {
             (LabArea, false), ("Plains", false), ("Surf Route East", true), ("Pine Forest", false),
-            ("Surf Route South (hard)", true), ("Red Desert", false),
+            ("Surf Route South (hard)", true), ("Red Desert", false), ("Surf Route to the Mountains", true), ("The Mountains", false),
         };
 
         private const string LabArea = "Movement Lab";
@@ -438,7 +440,9 @@ namespace HowToHunt.Editor
                     else b.Encapsulate(r.bounds);
                 }
                 if (!any) continue;
-                root.gameObject.AddComponent<StreamedArea>().Configure(b, order, route, bare.ToArray());
+                // The Mountains (2026-11-29): a snowstorm closes the view in; the route down already feels it.
+                float fog = name == "The Mountains" ? StormFog : name == "Surf Route to the Mountains" ? StormFog * 2f : 0f;
+                root.gameObject.AddComponent<StreamedArea>().Configure(b, order, route, bare.ToArray(), fog, fog > 0f ? StormFogColor : default);
             }
         }
 

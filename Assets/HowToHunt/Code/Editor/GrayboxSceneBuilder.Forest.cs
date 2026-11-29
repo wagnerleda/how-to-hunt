@@ -473,7 +473,7 @@ namespace HowToHunt.Editor
         /// A low-poly conifer (ours: the Nature Kit only has round pines): a hexagonal trunk and stacked seven-sided
         /// cones, one colour per face, ~8 m tall at scale 1. Uses the terrain material (vertex colours).
         /// </summary>
-        private static Mesh PineMesh(int variant, int tiers, float baseRadius, float slim)
+        private static Mesh PineMesh(int variant, int tiers, float baseRadius, float slim, float snow = 0f, string prefix = "Pine")
         {
             var verts = new List<Vector3>();
             var colors = new List<Color>();
@@ -506,26 +506,27 @@ namespace HowToHunt.Editor
                 float r = baseRadius * (1f - t / (float)(tiers + 0.6f));
                 float twist = t * 0.45f + variant;
                 var shade = Color.Lerp(new Color(0.16f, 0.33f, 0.2f), new Color(0.24f, 0.45f, 0.25f), t / (float)tiers);
+                Color top = Color.Lerp(shade, new Color(0.93f, 0.95f, 0.98f), snow * (0.55f + 0.45f * t / tiers)); // snow on the upper faces
                 Vector3 apex = new Vector3(0f, y + tierH, 0f);
                 for (int s = 0; s < sides; s++)
                 {
                     float a0 = twist + s * Mathf.PI * 2f / sides, a1 = twist + (s + 1) * Mathf.PI * 2f / sides;
                     Vector3 p0 = Around(a0, r, y), p1 = Around(a1, r, y);
                     float lit = 0.88f + 0.12f * Mathf.Cos((a0 + a1) * 0.5f - 0.8f); // a hint of a sun side
-                    Face(p0, apex, p1, shade * lit);
+                    Face(p0, apex, p1, top * lit);
                     Face(p0, p1, new Vector3(0f, y, 0f), shade * 0.7f); // underside
                 }
                 y += step;
             }
 
-            var mesh = new Mesh { name = $"Pine{variant}" };
+            var mesh = new Mesh { name = $"{prefix}{variant}" };
             mesh.SetVertices(verts);
             mesh.SetColors(colors);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
-            SaveGeneratedMesh(mesh, $"Pine{variant}");
-            return AssetDatabase.LoadAssetAtPath<Mesh>(GeneratedAssets.MeshesDir + $"/Pine{variant}.asset");
+            SaveGeneratedMesh(mesh, $"{prefix}{variant}");
+            return AssetDatabase.LoadAssetAtPath<Mesh>(GeneratedAssets.MeshesDir + $"/{prefix}{variant}.asset");
         }
 
         private static void BuildForestBackdrop(Transform forest, System.Random rng)

@@ -37,6 +37,9 @@ namespace HowToHunt.Editor
             { "MesaDark", (Hex("8F4632"), 0.05f) },
             { "Adobe", (Hex("D9A877"), 0.05f) },
             { "TotemWood", (Hex("6B4A33"), 0.08f) },   // the sacred totems: dark carved wood, painted
+            { "Snow", (Hex("EEF2F6"), 0.15f) },        // the Mountains (2026-11-29)
+            { "Ice", (Hex("BFE3F2"), 0.88f) },         // the summit's ice: glossy, you slide on it
+            { "Rope", (Hex("C9A66B"), 0.1f) },         // the climbing ropes
             { "TotemRed", (Hex("B3402E"), 0.12f) },
             { "TotemTeal", (Hex("2F8A8A"), 0.12f) },
             { "TotemBone", (Hex("E9DDC0"), 0.1f) },

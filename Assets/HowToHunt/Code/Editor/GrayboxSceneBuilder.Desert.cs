@@ -46,7 +46,7 @@ namespace HowToHunt.Editor
             float landing = z > DMaxZ - 16f
                 ? (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((dx - (DesertLandingHalfWidth - 4f)) / 7f))) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((DMaxZ - 6f - z) / 10f)))
                 : 0f;
-            return Mathf.Max(camp, landing);
+            return Mathf.Max(Mathf.Max(camp, landing), MountainTrailFlat(x, z));
         }
 
         /// <summary>Low dunes in long wavy ridges across the basin; terraced mesas rise all round the edge.</summary>
@@ -137,6 +137,15 @@ namespace HowToHunt.Editor
             for (int i = 0; i < segments; i++)
             {
                 Vector3 a = ring[i], b = ring[(i + 1) % segments];
+                if ((a.z + b.z) * 0.5f < DMinZ + 10f)
+                {
+                    // The south side (2026-11-29): cut at the trail to the mountain route; the cut-out piece closes it
+                    // until "The Frozen Peak" is done.
+                    SplitAtOpeningX(a, b, MountainRouteX, MountainTrailHalfWidth, out Vector3 inA, out Vector3 inB, Pieces);
+                    for (int k = 0; k < Pieces.Count; k += 2) RockWall(walls, $"Rim {i}.{k / 2}", Pieces[k], Pieces[k + 1], GroundY, DesertY + 45f, rng, "Mesa", "MesaDark");
+                    if ((inB - inA).sqrMagnitude > 0.01f) RockWall(MountainGate(desert), $"Rim {i} (mountain gate)", inA, inB, GroundY, DesertY + 45f, rng, "Mesa", "MesaDark");
+                    continue;
+                }
                 if ((a.z + b.z) * 0.5f < DMaxZ - 10f)
                 {
                     RockWall(walls, $"Rim {i}", a, b, GroundY, DesertY + 45f, rng, "Mesa", "MesaDark");
@@ -153,6 +162,15 @@ namespace HowToHunt.Editor
             {
                 float x = DesertRouteX + s * (DesertLandingHalfWidth + 1f);
                 RockWall(walls, $"Landing Side {(s < 0 ? "W" : "E")}", new Vector3(x, 0f, ringZ), new Vector3(x, 0f, DMaxZ + DBand + 2f), GroundY, DesertY + 45f, rng, "Mesa", "MesaDark");
+            }
+
+            // The trail south to the mountain route: rock walls on both sides from the rim to the ledge.
+            float southRing = DMinZ;
+            for (int k = 0; k < 60; k++) if (OutsideDesert(MountainRouteX, southRing) < 4f) southRing -= 0.5f;
+            for (int s = -1; s <= 1; s += 2)
+            {
+                float x = MountainRouteX + s * (MountainTrailHalfWidth + 1f);
+                RockWall(walls, $"South Trail {(s < 0 ? "W" : "E")}", new Vector3(x, 0f, southRing), new Vector3(x, 0f, MountainLedgeZ + 6f), GroundY, DesertY + 45f, rng, "Mesa", "MesaDark");
             }
 
             BuildDesertCamp(desert, props, zones, signs);
