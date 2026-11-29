@@ -26,6 +26,7 @@ namespace HowToHunt.Editor
         private const int RopeLegs = 10;
         private const float RopeZig = 4f, RopeAbove = 0.9f, RopePiece = 3f, RopeVolumeWidth = 4.5f, RopeVolumeThickness = 6f, RopeVolumeLift = 1.2f;
         private const float StormFog = 150f;
+        private const float RopeFootNormalY = 0.86f, RopeFootSpare = 3f; // walking in, the ropes start 3 m before the snow gets steeper than ~30 degrees
         private const float JunctionSize = 6f;   // the roomy climbing volume where two ropes meet
         private const float LedgeAside = 5.4f; // a ledge's centre from the rope, sideways (clear of the rope's climbing volume)
         private static readonly Color StormFogColor = new Color(0.8f, 0.84f, 0.9f, 1f);
@@ -261,7 +262,7 @@ namespace HowToHunt.Editor
         private static Vector3 RopeLedge(int k)
         {
             Vector3 c = PeakCenter;
-            float startR = SummitRadius + 0.86f * (PeakRadius - SummitRadius); // where walking stops being possible
+            float startR = RopeFootRadius(); // the foot of the ropes: gentle enough to walk up to without gliding
             float f = k / (float)RopeLegs;
             float r = Mathf.Lerp(startR, SummitRadius - 3f, f);
             float zig = k == RopeLegs ? 0f : (k % 2 == 0 ? -RopeZig : RopeZig) * (1f - 0.4f * f);
@@ -270,6 +271,30 @@ namespace HowToHunt.Editor
             return new Vector3(x, MountainHeight(x, z), z);
         }
 
+
+        /// <summary>
+        /// Where the ropes start (owner, 2026-11-29: you couldn't reach the first rope, the steep snow glided you away):
+        /// walking in from the foothills along the first rope's line, a few metres before the snow gets steeper than
+        /// RopeFootNormalY (~30 degrees, gentler than the auto-glide's ~35), so you can always walk up to it.
+        /// </summary>
+        private static float RopeFootRadius()
+        {
+            Vector3 c = PeakCenter;
+            float angle = -RopeZig * Mathf.Deg2Rad;
+            // Walk in from the foothills; the first snow too steep to stand on is just past the foot (keep a few metres back).
+            for (float r = PeakRadius + 30f; r > SummitRadius; r -= 1f)
+                if (SlopeNormalY(c.x + Mathf.Sin(angle) * r, c.z + Mathf.Cos(angle) * r) < RopeFootNormalY) return r + RopeFootSpare;
+            return PeakRadius;
+        }
+
+        /// <summary>The up component of the ground's normal at a point (1 = flat), from the height function.</summary>
+        private static float SlopeNormalY(float x, float z)
+        {
+            const float e = 1.5f;
+            float dx = (MountainHeight(x + e, z) - MountainHeight(x - e, z)) / (2f * e);
+            float dz = (MountainHeight(x, z + e) - MountainHeight(x, z - e)) / (2f * e);
+            return 1f / Mathf.Sqrt(1f + dx * dx + dz * dz);
+        }
         private static void BuildRopes(Transform root, Transform signs, System.Random rng)
         {
             Transform ropes = Group(root, "Ropes");

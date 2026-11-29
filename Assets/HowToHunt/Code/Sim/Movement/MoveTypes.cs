@@ -155,7 +155,7 @@ namespace HowToHunt.Sim.Movement
         public float IceFriction = 0.06f;
         public float IceAccelerate = 0.18f;
         /// <summary>Climbing ropes: speed along the view, the push of jumping off, and how long before you can grab again.</summary>
-        public float RopeSpeed = 3.4f;
+        public float RopeSpeed = 8f;             // owner, 2026-11-29: 3.4 made the long climb a chore
         public float RopeJumpOff = 4f;
         public float RopeRegrab = 0.4f;
         /// <summary>Gliding on snow (crouched, or on snow steeper than GlideAutoNormalY without snowshoes): friction and grip as a share of normal ground.</summary>
