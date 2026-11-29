@@ -10,7 +10,7 @@ namespace HowToHunt.Editor
     /// </summary>
     public static partial class GeneratedContent
     {
-        public const string RegionLab = "region.lab", RegionPlains = "region.plains", RegionForest = "region.pine_forest", RegionDesert = "region.red_desert";
+        public const string RegionLab = "region.lab", RegionPlains = "region.plains", RegionForest = "region.pine_forest", RegionDesert = "region.red_desert", RegionMountains = "region.mountains";
 
         private static void BuildRegions()
         {
@@ -19,6 +19,7 @@ namespace HowToHunt.Editor
             Region("plains", "The Plains", "The first camp: Tomas, Wren, Gus and the river rabbits.", 1, new Color(0.55f, 0.85f, 0.4f), knownFromStart: true);
             Region("pine_forest", "Pine Forest", "Ash's camp among the pines, deer, boars and the Old Bear.", 2, new Color(0.3f, 0.6f, 0.4f));
             Region("red_desert", "Red Desert", "Dry Creek: Rosa's trading post, snakes and scorpions.", 3, new Color(0.9f, 0.45f, 0.25f));
+            Region("mountains", "The Mountains", "Storm Camp under the great peak: wolves, goats, ropes to the icy top.", 4, new Color(0.75f, 0.85f, 0.95f));
         }
 
         private static RegionDefinition Region(string id, string name, string tagline, int order, Color tint, bool knownFromStart = false) =>

@@ -34,6 +34,8 @@ namespace HowToHunt.Core
         [SerializeField] private Renderer[] _bare = new Renderer[0];
         [Tooltip("This zone's own fog limit, metres (0 = the player's r_fog_distance). Nearer fog is cheaper.")]
         [SerializeField] private float _fogDistance;
+        [Tooltip("This zone's fog colour (alpha 0 = the day's own): a snowstorm's grey-white.")]
+        [SerializeField] private Color _fogColor = new Color(0f, 0f, 0f, 0f);
 
         private static readonly List<StreamedArea> Registered = new List<StreamedArea>();
         public static IReadOnlyList<StreamedArea> All => Registered;
@@ -62,9 +64,10 @@ namespace HowToHunt.Core
         public Mode Current => _mode;
         public bool Shown => _mode != Mode.Hidden;
 
-        public void Configure(Bounds bounds, int order, bool route, Renderer[] bare, float fogDistance = 0f)
+        public void Configure(Bounds bounds, int order, bool route, Renderer[] bare, float fogDistance = 0f, Color fogColor = default)
         {
             _fogDistance = fogDistance;
+            _fogColor = fogColor;
             _bounds = bounds;
             _order = order;
             _route = route;
@@ -108,10 +111,11 @@ namespace HowToHunt.Core
             if (now < _nextCheck) return;
             _nextCheck = now + Interval.Value;
             Camera cam = Camera.main;
-            if (cam == null || !Enabled.Value) { RenderDistance.LevelFog = 0f; ApplyAll(Mode.Full); return; }
+            if (cam == null || !Enabled.Value) { RenderDistance.LevelFog = 0f; RenderDistance.LevelFogColor = default; ApplyAll(Mode.Full); return; }
             Vector3 eye = cam.transform.position;
             StreamedArea here = CurrentRoute(eye) ?? CurrentMap(eye);
             RenderDistance.LevelFog = here != null ? here._fogDistance : 0f;
+            RenderDistance.LevelFogColor = here != null ? here._fogColor : default;
             if (here == null) { ApplyAll(Mode.Full); return; }
             int prev = NeighbourMap(here._order, -1), next = NeighbourMap(here._order, 1);
             for (int i = 0; i < Registered.Count; i++)

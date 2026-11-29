@@ -589,6 +589,8 @@ namespace HowToHunt.Editor
             BuildDesertFauna();
             BuildNpcsAndQuests();
             BuildDesertNpcsAndQuests();
+            BuildMountainFauna();
+            BuildMountainNpcsAndQuests();
             BuildRegions();
             BuildFood();
 

@@ -29,6 +29,11 @@ namespace HowToHunt.Core
         public static float LevelFog { get; set; }
         /// <summary>A gameplay fog limit, metres (0 = none): weather, a cave, a cutscene.</summary>
         public static float CaseFog { get; set; }
+        /// <summary>The current map's fog colour (alpha 0 = the day's own): a snowstorm's grey-white. Set by StreamedArea; it glides in.</summary>
+        public static Color LevelFogColor { get; set; }
+        private static Color _dayFog, _shownTint;
+        private static float _tintWeight;
+        private const float TintRate = 0.6f; // the colour change takes about two seconds
 
         /// <summary>The fog distance being shown right now (it glides toward <see cref="TargetDistance"/>).</summary>
         public static float Distance => _shown > 0f ? _shown : TargetDistance;
@@ -67,6 +72,12 @@ namespace HowToHunt.Core
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogStartDistance = d * FogStart.Value;
             RenderSettings.fogEndDistance = d;
+            // Fog colour: the day's own unless the map tints it (it is followed while untinted, so the menu's sunset fog is respected).
+            bool tinted = LevelFogColor.a > 0f;
+            if (tinted) _shownTint = LevelFogColor;
+            _tintWeight = Mathf.MoveTowards(_tintWeight, tinted ? 1f : 0f, TintRate * Time.unscaledDeltaTime);
+            if (_tintWeight <= 0f) _dayFog = RenderSettings.fogColor;
+            else RenderSettings.fogColor = Color.Lerp(_dayFog, new Color(_shownTint.r, _shownTint.g, _shownTint.b, 1f), _tintWeight);
             if (cam == _camera && Mathf.Approximately(d, _applied)) return;
             _camera = cam;
             _applied = d;

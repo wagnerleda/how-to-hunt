@@ -25,6 +25,7 @@ namespace HowToHunt.Core
             console.Register(ScatterRenderer.Density);
             console.Register(ScatterRenderer.FadeStart);
             StreamedArea.Register(console);
+            Snowfall.Register(console);
             RenderQuality.Register(console);
             UiFeel.Register(console);
 

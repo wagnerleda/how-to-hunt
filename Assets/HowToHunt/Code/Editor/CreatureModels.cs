@@ -35,6 +35,12 @@ namespace HowToHunt.Editor
             SaveMesh(BarrelCactus());
             SaveMesh(DeadBush());
             SaveMesh(Skull());
+            // The Mountains (2026-11-29).
+            Save("SnowHare", SnowHare());
+            Save("Ptarmigan", Ptarmigan());
+            Save("MountainGoat", MountainGoat());
+            Save("SnowFox", SnowFox());
+            Save("GreyWolf", GreyWolf());
         }
 
         /// <summary>A desert prop mesh (vertex colours, M_Terrain), built by BuildAll: Prop_Saguaro0/1, Prop_Barrel, Prop_DeadBush, Prop_Skull.</summary>
@@ -328,6 +334,109 @@ namespace HowToHunt.Editor
 
         // --- building --------------------------------------------------------------------------------------------------
 
+
+        // --- the mountains (2026-11-29) ---------------------------------------------------------------------------
+
+        private static Mesh SnowHare()
+        {
+            var b = new Builder();
+            Color white = C(0.94f, 0.94f, 0.96f), shade = C(0.82f, 0.83f, 0.88f), tip = C(0.15f, 0.13f, 0.13f), eye = C(0.1f, 0.08f, 0.08f);
+            b.Block(new Vector3(0f, 0.2f, -0.02f), new Vector3(0.24f, 0.24f, 0.36f), white, front: 0.85f);
+            b.Block(new Vector3(0f, 0.16f, 0.1f), new Vector3(0.16f, 0.14f, 0.12f), shade);
+            b.Block(new Vector3(0f, 0.32f, 0.17f), new Vector3(0.14f, 0.14f, 0.15f), white, front: 0.8f);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                b.Block(new Vector3(s * 0.035f, 0.46f, 0.13f), new Vector3(0.04f, 0.15f, 0.025f), white, top: 0.6f);
+                b.Block(new Vector3(s * 0.035f, 0.545f, 0.13f), new Vector3(0.035f, 0.03f, 0.022f), tip);
+                b.Block(new Vector3(s * 0.06f, 0.35f, 0.22f), new Vector3(0.015f, 0.02f, 0.015f), eye);
+                b.Block(new Vector3(s * 0.07f, 0.06f, -0.12f), new Vector3(0.07f, 0.1f, 0.16f), white);
+                b.Block(new Vector3(s * 0.05f, 0.05f, 0.12f), new Vector3(0.04f, 0.1f, 0.04f), white);
+            }
+            b.Block(new Vector3(0f, 0.24f, -0.21f), new Vector3(0.07f, 0.07f, 0.06f), white);
+            return b.Mesh("Creature_SnowHare");
+        }
+
+        private static Mesh Ptarmigan()
+        {
+            var b = new Builder();
+            Color white = C(0.95f, 0.95f, 0.93f), grey = C(0.78f, 0.78f, 0.8f), red = C(0.82f, 0.18f, 0.14f), dark = C(0.08f, 0.07f, 0.07f);
+            b.Block(new Vector3(0f, 0.14f, -0.01f), new Vector3(0.2f, 0.18f, 0.26f), white, front: 0.85f, top: 0.8f);
+            b.Block(new Vector3(0f, 0.25f, 0.1f), new Vector3(0.11f, 0.11f, 0.11f), white, front: 0.8f);
+            b.Block(new Vector3(0f, 0.24f, 0.17f), new Vector3(0.035f, 0.03f, 0.04f), dark, front: 0.5f);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                b.Block(new Vector3(s * 0.04f, 0.285f, 0.12f), new Vector3(0.03f, 0.015f, 0.03f), red);
+                b.Block(new Vector3(s * 0.045f, 0.265f, 0.145f), new Vector3(0.012f, 0.014f, 0.01f), dark);
+                b.Block(new Vector3(s * 0.11f, 0.15f, -0.03f), new Vector3(0.03f, 0.12f, 0.2f), grey);
+                b.Block(new Vector3(s * 0.04f, 0.03f, 0.02f), new Vector3(0.04f, 0.06f, 0.05f), white);
+            }
+            b.Block(new Vector3(0f, 0.16f, -0.17f), new Vector3(0.12f, 0.05f, 0.08f), dark, pitch: -15f);
+            return b.Mesh("Creature_Ptarmigan");
+        }
+
+        private static Mesh MountainGoat()
+        {
+            var b = new Builder();
+            Color coat = C(0.93f, 0.91f, 0.86f), shade = C(0.8f, 0.78f, 0.72f), horn = C(0.12f, 0.11f, 0.1f), hoof = C(0.15f, 0.13f, 0.12f);
+            b.Block(new Vector3(0f, 0.62f, -0.02f), new Vector3(0.42f, 0.44f, 0.8f), coat, front: 0.9f, top: 0.85f);
+            b.Block(new Vector3(0f, 0.86f, 0.18f), new Vector3(0.3f, 0.12f, 0.3f), coat);
+            b.Block(new Vector3(0f, 0.42f, 0.0f), new Vector3(0.36f, 0.12f, 0.7f), shade);
+            b.Block(new Vector3(0f, 0.82f, 0.5f), new Vector3(0.18f, 0.24f, 0.24f), coat, front: 0.7f);
+            b.Block(new Vector3(0f, 0.6f, 0.56f), new Vector3(0.1f, 0.14f, 0.08f), coat);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                b.Block(new Vector3(s * 0.05f, 1.0f, 0.46f), new Vector3(0.035f, 0.18f, 0.035f), horn, pitch: -25f, top: 0.4f);
+                b.Block(new Vector3(s * 0.08f, 0.88f, 0.6f), new Vector3(0.02f, 0.025f, 0.02f), horn);
+                b.Block(new Vector3(s * 0.11f, 0.21f, 0.26f), new Vector3(0.09f, 0.42f, 0.09f), coat);
+                b.Block(new Vector3(s * 0.11f, 0.21f, -0.28f), new Vector3(0.09f, 0.42f, 0.09f), coat);
+                b.Block(new Vector3(s * 0.11f, 0.03f, 0.26f), new Vector3(0.1f, 0.06f, 0.11f), hoof);
+                b.Block(new Vector3(s * 0.11f, 0.03f, -0.28f), new Vector3(0.1f, 0.06f, 0.11f), hoof);
+            }
+            b.Block(new Vector3(0f, 0.72f, -0.44f), new Vector3(0.08f, 0.1f, 0.08f), coat);
+            return b.Mesh("Creature_MountainGoat");
+        }
+
+        private static Mesh SnowFox()
+        {
+            var b = new Builder();
+            Color white = C(0.95f, 0.95f, 0.97f), shade = C(0.84f, 0.85f, 0.9f), dark = C(0.1f, 0.09f, 0.09f);
+            b.Block(new Vector3(0f, 0.3f, 0f), new Vector3(0.22f, 0.2f, 0.46f), white, front: 0.85f);
+            b.Block(new Vector3(0f, 0.27f, 0.17f), new Vector3(0.15f, 0.14f, 0.12f), shade);
+            b.Block(new Vector3(0f, 0.4f, 0.3f), new Vector3(0.17f, 0.15f, 0.16f), white, front: 0.7f);
+            b.Block(new Vector3(0f, 0.37f, 0.4f), new Vector3(0.07f, 0.06f, 0.09f), white, front: 0.6f);
+            b.Block(new Vector3(0f, 0.38f, 0.45f), new Vector3(0.03f, 0.025f, 0.02f), dark);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                b.Block(new Vector3(s * 0.05f, 0.5f, 0.27f), new Vector3(0.05f, 0.07f, 0.025f), white, top: 0.3f);
+                b.Block(new Vector3(s * 0.055f, 0.42f, 0.38f), new Vector3(0.018f, 0.018f, 0.012f), dark);
+                b.Block(new Vector3(s * 0.065f, 0.11f, 0.15f), new Vector3(0.045f, 0.22f, 0.045f), white);
+                b.Block(new Vector3(s * 0.065f, 0.11f, -0.15f), new Vector3(0.05f, 0.22f, 0.05f), white);
+            }
+            b.Block(new Vector3(0f, 0.3f, -0.36f), new Vector3(0.13f, 0.13f, 0.34f), white, pitch: 15f, front: 1.2f);
+            return b.Mesh("Creature_SnowFox");
+        }
+
+        private static Mesh GreyWolf()
+        {
+            var b = new Builder();
+            Color coat = C(0.5f, 0.5f, 0.52f), dark = C(0.3f, 0.3f, 0.32f), pale = C(0.82f, 0.8f, 0.76f), black = C(0.08f, 0.07f, 0.07f), eye = C(0.95f, 0.75f, 0.25f);
+            b.Block(new Vector3(0f, 0.5f, 0f), new Vector3(0.3f, 0.3f, 0.74f), coat, front: 0.95f);
+            b.Block(new Vector3(0f, 0.66f, 0.12f), new Vector3(0.24f, 0.08f, 0.5f), dark);
+            b.Block(new Vector3(0f, 0.5f, 0.32f), new Vector3(0.26f, 0.3f, 0.18f), coat);
+            b.Block(new Vector3(0f, 0.42f, 0.3f), new Vector3(0.2f, 0.2f, 0.14f), pale);
+            b.Block(new Vector3(0f, 0.64f, 0.48f), new Vector3(0.22f, 0.2f, 0.2f), coat, front: 0.75f);
+            b.Block(new Vector3(0f, 0.6f, 0.62f), new Vector3(0.11f, 0.1f, 0.16f), pale, front: 0.65f);
+            b.Block(new Vector3(0f, 0.62f, 0.705f), new Vector3(0.04f, 0.035f, 0.03f), black);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                b.Block(new Vector3(s * 0.07f, 0.78f, 0.44f), new Vector3(0.06f, 0.1f, 0.035f), dark, top: 0.25f);
+                b.Block(new Vector3(s * 0.07f, 0.67f, 0.575f), new Vector3(0.025f, 0.02f, 0.015f), eye);
+                b.Block(new Vector3(s * 0.09f, 0.18f, 0.26f), new Vector3(0.065f, 0.38f, 0.065f), coat);
+                b.Block(new Vector3(s * 0.09f, 0.18f, -0.26f), new Vector3(0.07f, 0.38f, 0.07f), coat);
+            }
+            b.Block(new Vector3(0f, 0.44f, -0.5f), new Vector3(0.11f, 0.11f, 0.36f), dark, pitch: 25f, front: 1.1f);
+            return b.Mesh("Creature_GreyWolf");
+        }
         private static Color C(float r, float g, float b) => new Color(r, g, b);
 
         private static void Save(string name, Mesh mesh)
