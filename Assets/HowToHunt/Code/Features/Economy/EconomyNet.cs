@@ -149,6 +149,9 @@ namespace HowToHunt.Economy
             // Using a tool requires carrying it (tools can be dropped, lost or picked up by someone else).
             // Snowshoes are honoured only for hunters who bought a pair (2026-11-29).
             PlayerMotor.HostOwnsSnowshoes = clientId => Ledger.TryGetValue(clientId, out EconomyProfile s) && OwnsSnowshoes(s);
+            // The cold (2026-11-30): a down jacket keeps a hunter warm; so does standing by any camp fire.
+            PlayerHealth.HostWarmlyDressed = clientId => Ledger.TryGetValue(clientId, out EconomyProfile w) && Owns(w, UpgradeEffect.ColdProtection);
+            PlayerHealth.HostNearFire = point => CookingFire.Near(point, WarmthSlack) != null;
             PlayerTools.HostHasTool = (clientId, tool) =>
                 HuntingCvars.AllTools.Value || (Ledger.TryGetValue(clientId, out EconomyProfile l) && l.Inventory.HasTool(tool));
             PlayerHealth.HostBledOut -= OnBledOut;
@@ -163,6 +166,8 @@ namespace HowToHunt.Economy
             Flags.Clear();
             PlayerTools.HostHasTool = null;
             PlayerMotor.HostOwnsSnowshoes = null;
+            PlayerHealth.HostWarmlyDressed = null;
+            PlayerHealth.HostNearFire = null;
             PlayerHealth.HostBledOut -= OnBledOut;
             WorldItems.Detach();
         }
@@ -732,7 +737,18 @@ namespace HowToHunt.Economy
         /// <summary>Console/dev: the host's ledger for a client (null when not hosting).</summary>
         public static EconomyProfile LedgerOf(int clientId) => Ledger.TryGetValue(clientId, out EconomyProfile p) ? p : null;
 
-        /// <summary>Host cheat: give coins to a client and send them the ledger.</summary>
+        private const float WarmthSlack = 3.5f; // a fire warms you from a little further than you can cook on it
+
+        /// <summary>Does this profile own any upgrade with this effect?</summary>
+        public static bool Owns(EconomyProfile p, UpgradeEffect effect)
+        {
+            for (int i = 0; i < p.Upgrades.Count; i++)
+            {
+                UpgradeDefinition u = ContentRegistry.Get<UpgradeDefinition>(new Foundation.ContentId(p.Upgrades[i]));
+                if (u != null && u.Effect == effect) return true;
+            }
+            return false;
+        }
 
         /// <summary>Does this profile own snowshoes (any upgrade with the Snowshoes effect)?</summary>
         public static bool OwnsSnowshoes(EconomyProfile p)
@@ -755,6 +771,7 @@ namespace HowToHunt.Economy
             if (conn != null) Send(conn, p, EconomyEvent.Discovered, content: region.Id.Value);
         }
 
+        /// <summary>Host cheat: give coins to a client and send them the ledger.</summary>
         public static void HostGrant(int clientId, double coins)
         {
             if (!IsHost || !Ledger.TryGetValue(clientId, out EconomyProfile p)) return;

@@ -155,6 +155,7 @@ namespace HowToHunt.Economy
                     if (u.Effect == UpgradeEffect.UnlockTool && u.Tool != null)
                         HuntFeedback.Message($"{u.Tool.DisplayName} unlocked: it's in your inventory bar.");
                     if (u.Effect == UpgradeEffect.InventorySlots) HuntFeedback.Message($"+{u.Value:0} inventory slots.");
+                    if (u.Effect == UpgradeEffect.ColdProtection) HuntFeedback.Message("Down jacket on: the mountain's cold can't get to you now.");
                     if (u.Effect == UpgradeEffect.Snowshoes) HuntFeedback.Message("Snowshoes on: no more sliding on ice or steep snow. Crouch to glide when you want to.");
                     if (u.IsBait && u.Summons != null) HuntFeedback.Message($"You set out the {u.DisplayName}. {u.Summons.BossTitle} is coming out of its den!", warning: true);
                     break;

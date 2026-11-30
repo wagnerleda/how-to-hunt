@@ -139,11 +139,10 @@ namespace HowToHunt.Editor
                 Vector3 a = ring[i], b = ring[(i + 1) % segments];
                 if ((a.z + b.z) * 0.5f < DMinZ + 10f)
                 {
-                    // The south side (2026-11-29): cut at the trail to the mountain route; the cut-out piece closes it
-                    // until "The Frozen Peak" is done.
-                    SplitAtOpeningX(a, b, MountainRouteX, MountainTrailHalfWidth, out Vector3 inA, out Vector3 inB, Pieces);
+                    // The south side: cut at the trail to the mountain route, always open (owner, 2026-11-30: the
+                    // mountain can always be reached; without a down jacket the cold is what stops you).
+                    SplitAtOpeningX(a, b, MountainRouteX, MountainTrailHalfWidth, out _, out _, Pieces);
                     for (int k = 0; k < Pieces.Count; k += 2) RockWall(walls, $"Rim {i}.{k / 2}", Pieces[k], Pieces[k + 1], GroundY, DesertY + 45f, rng, "Mesa", "MesaDark");
-                    if ((inB - inA).sqrMagnitude > 0.01f) RockWall(MountainGate(desert), $"Rim {i} (mountain gate)", inA, inB, GroundY, DesertY + 45f, rng, "Mesa", "MesaDark");
                     continue;
                 }
                 if ((a.z + b.z) * 0.5f < DMaxZ - 10f)

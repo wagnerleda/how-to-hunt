@@ -23,6 +23,8 @@ namespace HowToHunt.Hunting
         SummonBoss,
         /// <summary>Snowshoes (owner, 2026-11-29): worn once bought; no slipping on ice, no gliding down steep snow unless you crouch. No tool.</summary>
         Snowshoes,
+        /// <summary>A down jacket (owner, 2026-11-30): worn once bought; the Mountains' cold no longer freezes you. No tool.</summary>
+        ColdProtection,
     }
 
     /// <summary>Something to buy at camp. Effects stack in the order bought; the shop explains them.</summary>
@@ -54,7 +56,7 @@ namespace HowToHunt.Hunting
         public override void Validate(List<string> errors)
         {
             base.Validate(errors);
-            if (Tool == null && Effect != UpgradeEffect.InventorySlots && Effect != UpgradeEffect.SummonBoss && Effect != UpgradeEffect.Snowshoes) errors.Add("Tool missing.");
+            if (Tool == null && Effect != UpgradeEffect.InventorySlots && Effect != UpgradeEffect.SummonBoss && Effect != UpgradeEffect.Snowshoes && Effect != UpgradeEffect.ColdProtection) errors.Add("Tool missing.");
             if (Effect == UpgradeEffect.SummonBoss && (Summons == null || !Summons.IsBoss)) errors.Add("A bait must summon a boss.");
             if (CampGunsmith && !SoldByGunsmith) errors.Add("Camp Gunsmith needs Sold By Gunsmith.");
             if (Effect == UpgradeEffect.SummonBoss && SoldByGunsmith) errors.Add("Baits are sold at bait stalls, not the Gunsmith.");

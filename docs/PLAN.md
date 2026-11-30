@@ -174,6 +174,15 @@ The hunt itself gets more physical and the prey smarter. Grind goes up.
 | 6 | Carcasses (and anything dropped) slide down snowy slopes until the ground flattens: a goat killed high up ends at the foot | "killed mountain goats must glide down too" |
 | 7 | No rock ring round the summit arena: glide off it from anywhere | "no walls on the top arena" |
 
+## Phase 6.12: the Storm route, the summit course, the cold (done 2026-11-30, awaiting the owner's play test)
+| # | Change | Owner request |
+|---|---|---|
+| 1 | The surf route from the desert to the Mountains is rebuilt after a segment of surf_boreas: eleven ramps, a start offset, three joined bends, CP 1, a transfer, The Drop (30 m), CP 2, a tight bend and the Finish; every ramp and gap has its fall zone (back to the last checkpoint); about 25 s at up to 36 m/s; `scripted_mountain_surf` proves it | "totally improve the surf between the desert and the mountain, inspired by surf_boreas: take a segment, add difficulty" |
+| 2 | The ropes are gone: a jump course spirals up the peak instead (182 steps in 32 stages: a walk-up slab, a landing, then gaps, pillars, crouch-jumps, an ice run, a beam or a hop chain in turn, a rest ledge; a checkpoint every third stage); `scripted_summit_course` climbs it in about 4 minutes | "a complicated course with technical jumps to reach the summit, rather than simple ropes" |
+| 3 | The peak is 260 m high (was 380) and the whole map sits lower (floor y ~-401) | "make the mountain a little less high" |
+| 4 | The Mountains are always open (no more gate or "The Frozen Peak" lock) but cold: without the Down Jacket (450 c, any outfitter) the chill rises for 25 s, then 8 health a second until you are down; a cooking fire warms you; frost on the screen and a countdown | "always reachable, but without a down jacket you freeze and die" |
+| 5 | Fixed: long, low, rotated mesh brushes (the course's slabs) were exported as solid blocks (`Brush.FromConvexMesh` oriented faces by the bounds' centre) | found while testing the course |
+
 ## Phase 7: traps and bigger prey
 - Traps: place them to hold difficult prey for an easier kill or catch.
 - Strong prey (wolves, bears...) can break out of traps.

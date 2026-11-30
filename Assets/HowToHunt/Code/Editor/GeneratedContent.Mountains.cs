@@ -234,6 +234,20 @@ namespace HowToHunt.Editor
                 u.SoldByGunsmith = false;
             });
 
+            // The down jacket (owner, 2026-11-30): without it the Mountains' cold freezes you to death. Any outfitter.
+            Asset<UpgradeDefinition>("Upgrades/Upgrade_DownJacket", "upgrade.down_jacket", "Down Jacket",
+                "Thick and warm: the mountain's cold can't get to you.", u =>
+            {
+                u.Tool = null;
+                u.Effect = UpgradeEffect.ColdProtection;
+                u.Value = 0f;
+                u.CostCoins = 450;
+                u.SortOrder = 190;
+                u.Requires = null;
+                u.Unlisted = false;
+                u.SoldByGunsmith = false;
+            });
+
             NpcDefinition inga = Npc("mountain_trader", "Inga", "Mountain Trader", "Keeps the trading post at Storm Camp, at the foot of the peak. Pays three times the Plains price: almost nobody comes up here.", CampStationKind.Sell,
                 "You came down that slide in this weather? Sit, warm up.",
                 "Furs sell well up here. Bring white ones.",
@@ -269,9 +283,9 @@ namespace HowToHunt.Editor
                 "The howling's stopped. Thank you.");
             Quest("high_ground", "High Ground", 43, pema, null, QuestObjective.TakeDown, goat, 2, 1000,
                 "Take down 2 mountain goats",
-                "Goats live where the ropes start. Two of them, and you'll know you can climb.",
+                "Goats live where the summit course starts. Two of them, and you'll know you can climb.",
                 "They see far. Use the slope to hide.",
-                "Two goats! Now try the ropes.");
+                "Two goats! Now try the ledges up the face.");
             Quest("silver_coat", "Silver Coat", 44, pema, null, QuestObjective.TakeDown, snowFox, 2, 760,
                 "Take down 2 snow foxes",
                 "Two snow foxes. Their coats make the best mittens.",
@@ -283,10 +297,10 @@ namespace HowToHunt.Editor
             QuestDefinition coyotes = AssetDatabase.LoadAssetAtPath<QuestDefinition>(ContentDir + "/Quests/Quest_coyote_trouble.asset");
             QuestDefinition peak = Quest("the_frozen_peak", "The Frozen Peak", 25, dusty, coyotes, QuestObjective.EarnCoins, null, 2000, 600,
                 "Earn 2,000 coins selling your catch",
-                "Past the south rocks there's a slide down to the mountain. Earn 2,000 coins and I'll show you the way through the rockfall.",
-                "Keep selling. Rosa pays double.",
-                "The south trail's open. Surf down to the peak, and pack something warm: it's always snowing there.");
-            peak.Unlocks = MountainRouteFlag;
+                "Past the south rocks there's a slide down to the mountain. Earn 2,000 coins first: you'll need a down jacket up there, or the cold kills you.",
+                "Keep selling. Rosa pays double. And mind: no jacket, no mountain.",
+                "Good. Buy a down jacket before you go, at any outfitter. The slide is hard: there are flags on the way down.");
+            peak.Unlocks = MountainRouteFlag; // nothing is locked by it any more (2026-11-30: the trail is always open)
             EditorUtility.SetDirty(peak);
         }
     }

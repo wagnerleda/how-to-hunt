@@ -1,109 +1,197 @@
+using System.Collections.Generic;
 using HowToHunt.Core;
-using HowToHunt.Economy;
 using HowToHunt.Sim.Collision;
 using UnityEngine;
 
 namespace HowToHunt.Editor
 {
     /// <summary>
-    /// The way down to the Mountains (owner, 2026-11-29: a surf route from the desert): a trail out of the Red Desert's
-    /// south rim (closed by a rockfall until Dusty's "The Frozen Peak" is done) ends on a ledge over a grey canyon; four
-    /// surf ramps descend ~105 m into the storm, to Storm Camp's landing at the foot of the peak. Between the forest
-    /// route and the desert one in difficulty: wider ramps than the desert's (14 m down to 12), shorter gaps, each ramp a
-    /// little to the side of the last. A fall puts you back on the ledge.
+    /// The way down to the Mountains, remade 2026-11-30 (owner: "completely improve the surf between the desert and the
+    /// mountain, inspired by surf_boreas"). Like surf_boreas it is a linear course split by checkpoints (start, CP 1, CP 2,
+    /// finish), and it asks for real surfing: a bend of three joined ramps to follow round without leaving them, a
+    /// transfer (jump from one ramp onto the far face of the next), a 30 m drop onto a long ramp, a tight bend on narrow
+    /// ramps, and a last ramp to the landing. A fall puts you back on the last checkpoint's ledge. The trail out of the
+    /// desert's south rim is always open (2026-11-30: the mountain can always be reached; the cold is the danger).
+    /// <see cref="MtnSegments"/> is the single description of the ramps: the builder, the pilot demo
+    /// (MovementLabTools.MountainPilot) and the tests all read it.
     /// </summary>
     public static partial class GrayboxSceneBuilder
     {
-        public const float MountainRouteX = 440f;                // the route runs south (-z) along this line
+        public const float MountainRouteX = 440f;                // the route leaves the desert along this line, heading south
         private const float MountainLedgeZ = -374f;              // the ledge's south edge, just past the desert's south band
         private const float MountainTrailHalfWidth = 6f;
-        private const float MtnRampHeight = 12f, MtnRampPitch = 10f, MtnRampStep = 17f;
-        public static readonly float[] MtnRampX = { 0f, -6f, 3f, -5f };
-        public static readonly float[] MtnRampLength = { 56f, 54f, 56f, 58f };
-        public static readonly float[] MtnRampWidth = { 14f, 13f, 13f, 12f };
-        public static readonly float[] MtnRampGap = { 11f, 12f, 12f };
+        private const float MtnRampHeight = 12f, MtnRampPitch = 10f;
         private const float MountainLandingDrop = 16f;          // the landing ground below the last ramp's end
+        private const float JoinOverlap = 1.5f, JoinDrop = 0.1f; // a bend's next ramp starts a little back and lower: no lip to catch
 
-        /// <summary>Ramp i's ridge line: from its raised start (north) to its low end (south), in world space.</summary>
-        public static void MtnRamp(int i, out Vector3 start, out Vector3 end)
+        /// <summary>One ramp of the route: its raised ridge start, heading (degrees, 180 = south), size, and what it is.</summary>
+        public struct MtnSegment
         {
-            float sin = Mathf.Sin(MtnRampPitch * Mathf.Deg2Rad), cos = Mathf.Cos(MtnRampPitch * Mathf.Deg2Rad);
-            float z = MountainLedgeZ + 1f, ridge = DesertY - 1f;
-            for (int k = 0; k < i; k++)
-            {
-                z -= MtnRampLength[k] * cos + MtnRampGap[k];
-                ridge -= MtnRampLength[k] * sin + MtnRampStep;
-            }
-            start = new Vector3(MountainRouteX + MtnRampX[i], ridge, z);
-            end = start + new Vector3(0f, -MtnRampLength[i] * sin, -MtnRampLength[i] * cos);
+            public Vector3 Start;
+            public float Yaw, Length, Width;
+            public bool Joined;        // continues the ramp before it (a bend), no gap
+            public bool Checkpoint;    // a checkpoint ledge just before it
+            public string Name;
+            public Vector3 Dir => new Vector3(Mathf.Sin(Yaw * Mathf.Deg2Rad), 0f, Mathf.Cos(Yaw * Mathf.Deg2Rad));
+            /// <summary>Right of the heading, on the ground plane.</summary>
+            public Vector3 Right => new Vector3(Mathf.Cos(Yaw * Mathf.Deg2Rad), 0f, -Mathf.Sin(Yaw * Mathf.Deg2Rad));
+            public Vector3 End => Start + Dir * (Length * Mathf.Cos(MtnRampPitch * Mathf.Deg2Rad)) + Vector3.down * (Length * Mathf.Sin(MtnRampPitch * Mathf.Deg2Rad));
         }
 
-        private static Vector3 MtnRouteEnd
+        // The course, ramp by ramp: heading, length, width; then how it is reached from the ramp before: gap (along the
+        // last heading), sideways offset (to its right), drop of the ridge; joined = a bend's next piece.
+        private static readonly (string name, float yaw, float length, float width, float gap, float offset, float step, bool joined, bool cp)[] MtnCourse =
+        {
+            ("Start",          180f, 52f, 13f,  0f,   0f,  0f, false, false),
+            ("Offset",         180f, 46f, 11f, 13f,  -8f, 17f, false, false),
+            ("Bend 1",         180f, 24f, 11f, 13f,   7f, 17f, false, false),
+            ("Bend 2",         165f, 24f, 11f,  0f,   0f,  0f, true,  false),
+            ("Bend 3",         150f, 26f, 11f,  0f,   0f,  0f, true,  false),
+            ("CP 1",           150f, 50f, 10f, 14f,   6f, 17f, false, true),
+            ("Transfer",       150f, 46f, 10f,  7f,  -8f, 14f, false, false),
+            ("The Drop",       160f, 60f, 14f, 20f,   4f, 30f, false, false),
+            ("CP 2",           170f, 40f,  9f, 13f,  -6f, 17f, false, true),
+            ("Tight Bend",     180f, 24f,  9f,  0f,   0f,  0f, true,  false),
+            ("Finish",         180f, 48f, 10f, 14f,   6f, 17f, false, false),
+        };
+
+        private static MtnSegment[] _mtnSegments;
+
+        /// <summary>The ramps in order, placed one after another from the ledge at the desert's south rim.</summary>
+        public static MtnSegment[] MtnSegments
         {
             get
             {
-                MtnRamp(MtnRampLength.Length - 1, out _, out Vector3 end);
-                return end;
+                if (_mtnSegments != null) return _mtnSegments;
+                var list = new MtnSegment[MtnCourse.Length];
+                Vector3 start = new Vector3(MountainRouteX, DesertY - 1f, MountainLedgeZ + 1f);
+                for (int i = 0; i < MtnCourse.Length; i++)
+                {
+                    var c = MtnCourse[i];
+                    if (i > 0)
+                    {
+                        MtnSegment prev = list[i - 1];
+                        start = c.joined
+                            ? prev.End - prev.Dir * JoinOverlap + Vector3.down * BendDrop(prev, c.yaw, c.width)
+                            : prev.End + prev.Dir * c.gap + prev.Right * c.offset + Vector3.down * c.step;
+                    }
+                    list[i] = new MtnSegment { Start = start, Yaw = c.yaw, Length = c.length, Width = c.width, Joined = c.joined, Checkpoint = c.cp, Name = c.name };
+                }
+                _mtnSegments = list;
+                return list;
             }
         }
+
+        /// <summary>
+        /// How much lower a bend's next ramp starts: rotated, its start cap would stand proud of the previous face on
+        /// the inside of the turn (a wall at full speed) by about half a width x (tan turn x tan pitch + (sec turn - 1)
+        /// x face slope); half again on top of that, plus JoinDrop.
+        /// </summary>
+        private static float BendDrop(MtnSegment prev, float yaw, float width)
+        {
+            float turn = Mathf.Abs(Mathf.DeltaAngle(prev.Yaw, yaw)) * Mathf.Deg2Rad;
+            float half = Mathf.Max(prev.Width, width) * 0.5f, slope = MtnRampHeight / (width * 0.5f);
+            return JoinDrop + 1.5f * half * (Mathf.Tan(turn) * Mathf.Tan(MtnRampPitch * Mathf.Deg2Rad) + (1f / Mathf.Cos(turn) - 1f) * slope);
+        }
+
+        private static Vector3 MtnRouteEnd => MtnSegments[MtnSegments.Length - 1].End;
+
+        /// <summary>Where the route lands: the Mountains are laid out round this line (the course drifts east in its bends).</summary>
+        public static float MountainLandX => MtnRouteEnd.x;
 
         /// <summary>The Mountains' floor height: below the last ramp's end, where the route lands.</summary>
         public static float MountainY => MtnRouteEnd.y - MountainLandingDrop;
 
         public static Vector3 MountainRouteStart => new Vector3(MountainRouteX, DesertY + 0.1f, MountainLedgeZ + 3f);
 
+        /// <summary>A checkpoint ledge beside a ramp's start (on the side away from where riders arrive), and where it respawns you.</summary>
+        public static Vector3 MtnCheckpointLedge(int i)
+        {
+            MtnSegment s = MtnSegments[i];
+            MtnSegment prev = MtnSegments[i - 1];
+            // Riders arrive from the previous ramp's line: put the ledge on the other side of this one.
+            float arriveSide = Vector3.Dot(prev.End - s.Start, s.Right) >= 0f ? 1f : -1f;
+            return s.Start - s.Dir * 4f + s.Right * (-arriveSide * (s.Width * 0.5f + 2.5f)) + Vector3.up * 0.6f;
+        }
+
         private static void BuildMountainRoute(Transform level, Transform zones, Transform signs)
         {
             Transform root = Group(level, "Surf Route to the Mountains");
             var rng = new System.Random(5501);
+            MtnSegment[] segs = MtnSegments;
 
             Box(root, "Cold Ledge", new Vector3(MountainRouteX, DesertY - 10f + LedgeLift, MountainLedgeZ + 4f), new Vector3(2f * MountainTrailHalfWidth + 2f, 20f, 8f), "Rock");
             ZoneAt(zones, "Mountain Route Start", new Vector3(MountainRouteX, DesertY + 1f, MountainLedgeZ + 4f), new Vector3(10f, 2f, 6f), ZoneKind.Checkpoint, 180f);
-            Sign(signs, "TO THE MOUNTAINS\n<size=55%>four ramps down into the storm - Storm Camp waits at the bottom</size>",
+            Sign(signs, "TO THE MOUNTAINS\n<size=55%>start - a bend, a transfer, the drop, a tight bend: two checkpoints on the way</size>",
                 new Vector3(MountainRouteX, DesertY + 3.6f, MountainLedgeZ + 7.5f), 180f, 1.3f);
+            Sign(signs, "COLD AHEAD\n<size=55%>without a down jacket you freeze up there - Storm Camp sells them</size>",
+                new Vector3(MountainRouteX, DesertY + 6.4f, MountainLedgeZ + 7.6f), 180f, 1f);
 
             float cos = Mathf.Cos(MtnRampPitch * Mathf.Deg2Rad);
-            for (int i = 0; i < MtnRampLength.Length; i++)
-            {
-                MtnRamp(i, out Vector3 start, out Vector3 end);
-                Vector3 mid = (start + end) * 0.5f;
-                MeshBrush(root, $"Storm Ramp {i + 1}", GeneratedAssets.SurfPrismMesh, new Vector3(mid.x, mid.y - MtnRampHeight * cos, mid.z),
-                    new Vector3(MtnRampWidth[i], MtnRampHeight, MtnRampLength[i]), 0f, "SurfRamp", SurfaceFlags.Surf, -MtnRampPitch);
-                float zTop = i == 0 ? MountainLedgeZ - 1f : start.z;
-                MtnFallZone(zones, $"Mountain Fall {i + 1}", zTop, end.z, end.y - MtnRampHeight - 3f);
-                if (i + 1 < MtnRampLength.Length)
-                {
-                    MtnRamp(i + 1, out Vector3 next, out _);
-                    MtnFallZone(zones, $"Mountain Fall {i + 1}-{i + 2}", end.z, next.z, next.y - MtnRampHeight - 3f);
-                }
-            }
-
-            // Far below: a grey, snow-dusted canyon floor and walls, so nobody looks into the void (no collision).
-            float routeEnd = MtnRouteEnd.z;
             float floorY = MountainY - 40f;
-            GameObject floor = Visual(root, "Gorge Floor", new Vector3(MountainRouteX, floorY, (MountainLedgeZ + routeEnd) * 0.5f), new Vector3(260f, 1f, MountainLedgeZ - routeEnd + 20f), "Snow");
-            floor.layer = BackdropLayer;
-            for (int s = -1; s <= 1; s += 2)
-                for (int k = 0; k < 7; k++)
+            for (int i = 0; i < segs.Length; i++)
+            {
+                MtnSegment s = segs[i];
+                Vector3 mid = (s.Start + s.End) * 0.5f;
+                // The prism's raised end is its local +z: turned to face back up the course.
+                MeshBrush(root, $"Storm Ramp {i + 1} ({s.Name})", GeneratedAssets.SurfPrismMesh, new Vector3(mid.x, mid.y - MtnRampHeight * cos, mid.z),
+                    new Vector3(s.Width, MtnRampHeight, s.Length), s.Yaw + 180f, "SurfRamp", SurfaceFlags.Surf, -MtnRampPitch);
+                if (s.Checkpoint) CheckpointLedge(root, zones, signs, i);
+
+                // A fall is only a fall once you are below anything you could still land on: under this ramp, below its
+                // lowest base; over the gap after it, below the next ramp's base.
+                float baseLow = s.End.y - MtnRampHeight - 3f;
+                MtnFallZone(zones, $"Mountain Fall {i + 1}", s.Start, s.End, s.Width * 0.5f + 14f, baseLow);
+                if (i + 1 < segs.Length && !segs[i + 1].Joined)
+                    MtnFallZone(zones, $"Mountain Fall {i + 1}-{i + 2}", s.End, segs[i + 1].Start, s.Width * 0.5f + 14f, segs[i + 1].Start.y - MtnRampHeight - 3f);
+
+                // The canyon: walls of grey rock on both sides of every ramp, stepping down with the course (no collision).
+                for (int side = -1; side <= 1; side += 2)
                 {
-                    float z0 = MountainLedgeZ - k * (MountainLedgeZ - routeEnd) / 7f, z1 = z0 - (MountainLedgeZ - routeEnd) / 7f;
-                    float x = MountainRouteX + s * Range(rng, 46f, 58f);
-                    float top = Mathf.Lerp(DesertY + 6f, MountainY + 30f, k / 6f) + Range(rng, -4f, 4f);
-                    GameObject wall = Visual(root, $"Gorge Wall {(s < 0 ? "W" : "E")} {k}", new Vector3(x, (floorY + top) * 0.5f, (z0 + z1) * 0.5f),
-                        new Vector3(Range(rng, 14f, 24f), top - floorY, z0 - z1 + 2f), k % 2 == 0 ? "Cliff" : "CliffDark", Range(rng, -6f, 6f));
+                    Vector3 wallAt = mid + s.Right * (side * Range(rng, 46f, 58f));
+                    float top = s.Start.y + Range(rng, 4f, 14f);
+                    GameObject wall = Visual(root, $"Gorge Wall {(side < 0 ? "L" : "R")} {i + 1}", new Vector3(wallAt.x, (floorY + top) * 0.5f, wallAt.z),
+                        new Vector3(Range(rng, 14f, 24f), top - floorY, s.Length + 14f), i % 2 == 0 ? "Cliff" : "CliffDark", s.Yaw + Range(rng, -6f, 6f));
                     wall.layer = BackdropLayer;
                 }
+            }
+            // A net far below everything: a fall nobody saw coming still ends at the last checkpoint.
+            Bounds all = new Bounds(segs[0].Start, Vector3.zero);
+            foreach (MtnSegment s in segs) { all.Encapsulate(s.Start); all.Encapsulate(s.End); }
+            ZoneAt(zones, "Mountain Fall (canyon floor)", new Vector3(all.center.x, floorY - 5f, all.center.z), new Vector3(all.size.x + 200f, 30f, all.size.z + 40f), ZoneKind.Hazard);
+            GameObject floor = Visual(root, "Gorge Floor", new Vector3(all.center.x, floorY, all.center.z), new Vector3(all.size.x + 200f, 1f, all.size.z + 30f), "Snow");
+            floor.layer = BackdropLayer;
+
             // Under the desert's south edge (low where the ledge is).
-            float desertSouth = DMinZ - DBand - 3f;
             CliffFace(root, "Desert Cliff South W", DMinX - DBand - 20f, MountainRouteX - MountainTrailHalfWidth - 1f, MountainLedgeZ - 4f, MountainLedgeZ, floorY, DesertY + 18f, "Mesa");
             CliffFace(root, "Desert Cliff South E", MountainRouteX + MountainTrailHalfWidth + 1f, DMaxX + DBand + 20f, MountainLedgeZ - 4f, MountainLedgeZ, floorY, DesertY + 18f, "Mesa");
             CliffFace(root, "Desert Cliff Under Ledge", MountainRouteX - MountainTrailHalfWidth - 1f, MountainRouteX + MountainTrailHalfWidth + 1f, MountainLedgeZ - 4f, MountainLedgeZ, floorY, DesertY - 20f, "MesaDark");
-            if (desertSouth < MountainLedgeZ - 4f) Debug.LogWarning("[HowToHunt] The mountain ledge sits inside the desert's south band");
         }
 
-        /// <summary>A hazard box from z0 (north) to z1 (south), its top at topY, wide enough for any line.</summary>
-        private static void MtnFallZone(Transform zones, string name, float z0, float z1, float topY) =>
-            ZoneAt(zones, name, new Vector3(MountainRouteX, topY - 30f, (z0 + z1) * 0.5f), new Vector3(120f, 60f, Mathf.Abs(z0 - z1)), ZoneKind.Hazard);
+        /// <summary>
+        /// A checkpoint like surf_boreas's: flying through it saves your place; a fall brings you back onto its ledge,
+        /// beside the next ramp's start, facing down the course (strafe off the ledge onto the ramp).
+        /// </summary>
+        private static void CheckpointLedge(Transform root, Transform zones, Transform signs, int i)
+        {
+            MtnSegment s = MtnSegments[i];
+            Vector3 top = MtnCheckpointLedge(i);
+            Box(root, $"{s.Name} Ledge", top + Vector3.down * 1f, new Vector3(4f, 2f, 4f), "CliffDark", s.Yaw);
+            Visual(root, $"{s.Name} Flag", top + new Vector3(0f, 1.2f, 0f), new Vector3(0.12f, 2.4f, 0.12f), "Wood");
+            Visual(root, $"{s.Name} Flag Cloth", top + new Vector3(0f, 2.1f, 0f) + s.Right * 0.45f, new Vector3(0.05f, 0.5f, 0.8f), "Hazard", s.Yaw + 90f);
+            // The trigger: tall and wide enough to catch every rider flying past, centred on the ledge so a respawn lands on it.
+            ZoneAt(zones, $"Mountain {s.Name}", new Vector3(top.x, top.y + 0.1f + 15f, top.z), new Vector3(2f * (s.Width + 10f), 30f, 2f * (s.Width + 10f)), ZoneKind.Checkpoint, s.Yaw);
+            Sign(signs, s.Name, top + new Vector3(0f, 3.2f, 0f), s.Yaw, 1f);
+        }
+
+        /// <summary>A hazard box under the stretch from a to b (axis-aligned round it), its top at topY.</summary>
+        private static void MtnFallZone(Transform zones, string name, Vector3 a, Vector3 b, float halfWidth, float topY)
+        {
+            float minX = Mathf.Min(a.x, b.x) - halfWidth, maxX = Mathf.Max(a.x, b.x) + halfWidth;
+            float minZ = Mathf.Min(a.z, b.z), maxZ = Mathf.Max(a.z, b.z);
+            if (maxZ - minZ < 2f) { minZ -= 1f; maxZ += 1f; }
+            ZoneAt(zones, name, new Vector3((minX + maxX) * 0.5f, topY - 30f, (minZ + maxZ) * 0.5f), new Vector3(maxX - minX, 60f, maxZ - minZ), ZoneKind.Hazard);
+        }
 
         /// <summary>The trail across the desert's south band to the ledge is flat at the desert floor.</summary>
         private static float MountainTrailFlat(float x, float z)
@@ -111,19 +199,6 @@ namespace HowToHunt.Editor
             if (z > DMinZ + 6f || z < MountainLedgeZ - 2f) return 0f;
             float dx = Mathf.Abs(x - MountainRouteX);
             return 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((dx - MountainTrailHalfWidth) / 6f));
-        }
-
-        private static Transform _mountainGate;
-
-        /// <summary>What closes the trail to the mountains until "The Frozen Peak" is done (rocks across it and a sign).</summary>
-        private static Transform MountainGate(Transform desert)
-        {
-            if (_mountainGate != null) return _mountainGate;
-            _mountainGate = Group(desert, "Mountain Trail (closed)");
-            _mountainGate.gameObject.AddComponent<WorldGate>().Configure(GeneratedContent.MountainRouteFlag, showWhenSet: false);
-            Sign(_mountainGate, "THE WAY SOUTH\n<size=55%>rockfall - Dusty knows a way through, once you've earned it</size>",
-                new Vector3(MountainRouteX, DesertY + 3.8f, DMinZ + 2f), 180f, 1.2f); // read from the desert side
-            return _mountainGate;
         }
     }
 }

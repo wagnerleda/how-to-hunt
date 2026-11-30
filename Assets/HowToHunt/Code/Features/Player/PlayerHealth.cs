@@ -25,6 +25,9 @@ namespace HowToHunt.Player
         public static readonly BoolCvar Pvp = new BoolCvar("sv_pvp", true, "Players can hurt each other (friendly fire follows it). The host's choice.", CvarFlags.Replicated);
         public static readonly FloatCvar DownedSeconds = new FloatCvar("sv_downed_time", 30f, "Seconds a downed player has before bleeding out.", Sv, 3f, 120f);
         public static readonly FloatCvar DownedAloneSeconds = new FloatCvar("sv_downed_time_alone", 3f, "Seconds a downed player waits when nobody is left standing to revive them (playing alone): just long enough to see it.", Sv, 0.5f, 120f);
+        public static readonly FloatCvar FreezeSeconds = new FloatCvar("sv_cold_freeze_time", 25f, "Seconds in the Mountains' cold without a down jacket before you start freezing to death.", Sv, 3f, 300f);
+        public static readonly FloatCvar FreezeDamage = new FloatCvar("sv_cold_damage", 8f, "Health lost per second once frozen through (until you are down).", Sv, 1f, 100f);
+        public static readonly FloatCvar WarmUpSeconds = new FloatCvar("sv_cold_warmup_time", 6f, "Seconds to warm up from frozen through, by a fire, out of the cold or once dressed.", Sv, 0.5f, 120f);
         public static readonly FloatCvar PoisonTick = new FloatCvar("sv_poison_tick", 1f, "Seconds between two poison hits (each does the venom's damage per second times this).", Sv, 0.1f, 5f);
         public static readonly FloatCvar ReviveSeconds = new FloatCvar("sv_revive_time", 3f, "Seconds a teammate holds Interact to revive.", Sv, 0.5f, 15f);
         public static readonly FloatCvar ReviveHealth = new FloatCvar("sv_revive_health", 30f, "Health after a revive.", Sv, 1f, MaxHealth);
@@ -42,6 +45,9 @@ namespace HowToHunt.Player
             console.Register(DownedSeconds);
             console.Register(DownedAloneSeconds);
             console.Register(PoisonTick);
+            console.Register(FreezeSeconds);
+            console.Register(FreezeDamage);
+            console.Register(WarmUpSeconds);
             console.Register(ReviveSeconds);
             console.Register(ReviveHealth);
             console.Register(ReviveRange);
@@ -58,6 +64,8 @@ namespace HowToHunt.Player
         private readonly SyncVar<float> _revive = new SyncVar<float>();       // 0..1 while someone revives
         private readonly SyncVar<float> _bleedLeft = new SyncVar<float>();    // seconds left when downed (host's count)
         private readonly SyncVar<float> _poisonLeft = new SyncVar<float>();   // seconds of venom left (host's count)
+        private readonly SyncVar<float> _chill = new SyncVar<float>();        // 0 warm .. 1 frozen through (host's count)
+        private readonly SyncVar<bool> _inCold = new SyncVar<bool>();         // in the cold without protection right now
 
         private static readonly List<PlayerHealth> AllList = new List<PlayerHealth>(8);
         public static IReadOnlyList<PlayerHealth> All => AllList;
@@ -71,6 +79,10 @@ namespace HowToHunt.Player
         public static event Action<PlayerHealth, int> HostRevived;
         /// <summary>Host: where a bled-out player comes back (camp). Set by the player module.</summary>
         public static Func<PlayerHealth, Vector3> RespawnPoint;
+        /// <summary>Host: does this client wear a down jacket? Set by the economy (null: nobody does).</summary>
+        public static Func<int, bool> HostWarmlyDressed;
+        /// <summary>Host: is this point close enough to a fire to warm up? Set by the economy.</summary>
+        public static Func<Vector3, bool> HostNearFire;
         /// <summary>This machine's own hunter lost health (how much): the hurt tilt and cry. Fires once per drop.</summary>
         public static event Action<float> LocalHurt;
         private int _hurtFrame = -1;
@@ -82,6 +94,11 @@ namespace HowToHunt.Player
         /// <summary>Venom in the blood (a snake bite, a scorpion sting): health drains until it wears off.</summary>
         public bool Poisoned => PoisonLeft > 0f;
         /// <summary>Seconds of venom left, counted locally from the host's figure.</summary>
+        /// <summary>How cold you are: 0 warm .. 1 frozen through (then health drains). Synced from the host.</summary>
+        public float Chill => _chill.Value;
+        /// <summary>In the Mountains' cold without a down jacket or a fire (getting colder).</summary>
+        public bool Freezing => _inCold.Value;
+        private float _chillHost, _chillSent, _nextColdTick; // the host's exact chill; the SyncVar follows it in steps
         public float PoisonLeft => Mathf.Max(0f, _poisonLeft.Value - (Time.time - _poisonSyncedAt));
         private float _poisonSyncedAt, _poisonDps, _poisonUntil, _nextPoisonTick;
 
@@ -152,6 +169,7 @@ namespace HowToHunt.Player
             }
             _health.Value = 0f;
             HostCurePoison();
+            HostWarm();
             _downed.Value = true;
             _revive.Value = 0f;
             _bleedUntil = Time.time + DownedSeconds.Value;
@@ -196,12 +214,14 @@ namespace HowToHunt.Player
             _downed.Value = false;
             _revive.Value = 0f;
             HostCurePoison();
+            HostWarm();
         }
 
         private void Update()
         {
             if (IsOwner) UpdateOwner();
             if (IsServerStarted && !_downed.Value && _poisonUntil > 0f) HostPoisonTick();
+            if (IsServerStarted && !_downed.Value) HostColdTick();
             if (IsServerStarted && !_downed.Value) HostThorns();
             if (!IsServerStarted || !_downed.Value) return;
 
@@ -260,6 +280,46 @@ namespace HowToHunt.Player
             away.y = 0f;
             away = away.sqrMagnitude > 1e-4f ? away.normalized : transform.forward;
             Motor.HostKnock(away, ThornPush.Value, ThornLift.Value, ThornKnock.Value);
+        }
+
+        /// <summary>
+        /// Host: the cold (owner, 2026-11-30). In a <see cref="ColdArea"/> without a down jacket, away from any fire, you get
+        /// colder until frozen through (sv_cold_freeze_time), then lose sv_cold_damage a second until you go down. Warm
+        /// again (jacket, fire, out of the cold) and it wears off over sv_cold_warmup_time.
+        /// </summary>
+        private void HostColdTick()
+        {
+            Vector3 at = Motor.transform.position;
+            bool cold = ColdArea.Contains(at)
+                        && (HostWarmlyDressed == null || !HostWarmlyDressed(OwnerId))
+                        && (HostNearFire == null || !HostNearFire(at));
+            if (_inCold.Value != cold) _inCold.Value = cold;
+            // Accumulate on the host's own float: a frame adds far less than the sync step, so building on the synced
+            // value would never get colder.
+            float dt = Time.deltaTime;
+            if (cold) _chillHost = Mathf.Min(1f, _chillHost + dt / FreezeSeconds.Value);
+            else if (_chillHost > 0f) _chillHost = Mathf.Max(0f, _chillHost - dt / WarmUpSeconds.Value);
+            float chill = _chillHost;
+            // Sync in steps (a few times a second), not every frame.
+            if (Mathf.Abs(chill - _chillSent) > 0.02f || (chill == 0f && _chillSent != 0f) || (chill >= 1f && _chillSent < 1f))
+            {
+                _chillSent = chill;
+                _chill.Value = chill;
+            }
+            // Frozen through: a hit every poison tick (one hurt at a time, not a flicker every frame); may put you down.
+            if (cold && chill >= 1f && Time.time >= _nextColdTick)
+            {
+                _nextColdTick = Time.time + PoisonTick.Value;
+                HostDamage(FreezeDamage.Value * PoisonTick.Value, -1);
+            }
+            else if (!(cold && chill >= 1f)) _nextColdTick = Time.time + PoisonTick.Value;
+        }
+
+        private void HostWarm()
+        {
+            _chillHost = _chillSent = 0f;
+            if (_chill.Value != 0f) _chill.Value = 0f;
+            if (_inCold.Value) _inCold.Value = false;
         }
 
         private void HostPoisonTick()

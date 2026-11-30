@@ -17,7 +17,10 @@ namespace HowToHunt.Player
         private static readonly Color Text = new Color(1f, 0.96f, 0.86f, 0.95f);
         private static readonly Color Venom = new Color(0.55f, 0.95f, 0.2f, 0.95f);
 
-        private Image _back, _fill, _reviveBack, _reviveFill, _venomTint;
+        private Image _back, _fill, _reviveBack, _reviveFill, _venomTint, _frost;
+        private TextMeshProUGUI _cold;
+        private int _shownCold = -1;
+        private static readonly Color Frost = new Color(0.62f, 0.85f, 1f, 0.95f);
         private TextMeshProUGUI _number, _banner, _venom;
         private int _shownVenom = -1;
         private int _shownHealth = -1, _shownSeconds = -1;
@@ -47,6 +50,21 @@ namespace HowToHunt.Player
             _venomTint.rectTransform.anchorMax = Vector2.one;
             _venomTint.rectTransform.offsetMin = _venomTint.rectTransform.offsetMax = Vector2.zero;
             _venomTint.rectTransform.SetAsFirstSibling();
+            // Cold (2026-11-30): the screen frosts over as you get colder, and a line says what to do.
+            _frost = Hud.Rect("Frost", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.75f, 0.9f, 1f, 0f));
+            _frost.rectTransform.anchorMin = Vector2.zero;
+            _frost.rectTransform.anchorMax = Vector2.one;
+            _frost.rectTransform.offsetMin = _frost.rectTransform.offsetMax = Vector2.zero;
+            _frost.rectTransform.SetAsFirstSibling();
+            _frost.raycastTarget = false;
+            _cold = Hud.Text("Cold", new Vector2(0.5f, 0.5f), new Vector2(0f, -210f), 26f, TextAlignmentOptions.Center, Frost);
+            _cold.rectTransform.sizeDelta = new Vector2(1100f, 40f);
+            _cold.raycastTarget = false;
+            // Pale blue on snow is unreadable: a dark outline keeps it legible on the white Mountains.
+            _cold.outlineWidth = 0.25f;
+            _cold.outlineColor = new Color32(12, 30, 64, 255);
+            _frost.gameObject.SetActive(false);
+            _cold.gameObject.SetActive(false);
             _venom.gameObject.SetActive(false);
             _venomTint.gameObject.SetActive(false);
             foreach (Graphic g in new Graphic[] { _back, _fill, _reviveBack, _reviveFill, _number, _banner, _venom, _venomTint }) g.raycastTarget = false;
@@ -75,6 +93,21 @@ namespace HowToHunt.Player
             _venomTint.color = new Color(0.35f, 0.9f, 0.1f, pulse + VenomFlashAlpha * _venomFlash);
         }
 
+        /// <summary>Frost over the screen with the chill; while getting colder, how long before it starts to hurt.</summary>
+        private void ShowCold(float chill, bool freezing)
+        {
+            bool tint = chill > 0.01f;
+            if (_frost.gameObject.activeSelf != tint) _frost.gameObject.SetActive(tint);
+            if (tint) _frost.color = new Color(0.75f, 0.9f, 1f, 0.42f * chill * chill);
+            if (_cold.gameObject.activeSelf != freezing) _cold.gameObject.SetActive(freezing);
+            if (!freezing) { _shownCold = -1; return; }
+            int state = chill >= 1f ? 1000 : Mathf.CeilToInt((1f - chill) * PlayerHealth.FreezeSeconds.Value);
+            if (state == _shownCold) return;
+            _shownCold = state;
+            if (chill >= 1f) _cold.SetText("FREEZING TO DEATH - get to a fire, or buy a down jacket at Storm Camp");
+            else _cold.SetText("COLD: freezing in {0} s - a down jacket keeps you warm, so does a fire", state);
+        }
+
         private void Show(bool on)
         {
             if (_back.gameObject.activeSelf != on) _back.gameObject.SetActive(on);
@@ -82,6 +115,7 @@ namespace HowToHunt.Player
             if (!on)
             {
                 ShowVenom(0f);
+                ShowCold(0f, false);
                 SetBanner(null);
                 if (_reviveBack.gameObject.activeSelf) _reviveBack.gameObject.SetActive(false);
             }
@@ -103,6 +137,7 @@ namespace HowToHunt.Player
                 _shownVenom = -1; // the colour below decides
             }
             ShowVenom(me.PoisonLeft);
+            ShowCold(me.Chill, me.Freezing);
             float health = me.Health / PlayerHealth.MaxHealth;
             _fill.color = me.Poisoned ? Venom : health > 0.35f ? Good : Hurt;
 

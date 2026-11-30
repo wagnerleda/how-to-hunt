@@ -175,8 +175,17 @@ namespace HowToHunt.Sim.Collision
                 Vector3 n = Vector3.Cross(b - a, c - a);
                 if (n.LengthSquared() < 1e-12f) continue;
                 n = Vector3.Normalize(n);
-                // Make sure normals face outward regardless of winding convention.
-                if (Vector3.Dot(n, a - centroid) < 0f) n = -n;
+                // Make sure normals face outward regardless of winding convention: every vertex of a convex mesh lies
+                // behind its faces. (The bounds' centre is not enough: on a long, low, rotated wedge it can sit in front
+                // of the slope, which turned the slope into a solid block.)
+                float ahead = 0f, behind = 0f;
+                foreach (Vector3 v in vertices)
+                {
+                    float d = Vector3.Dot(n, v - a);
+                    ahead = MathF.Max(ahead, d);
+                    behind = MathF.Min(behind, d);
+                }
+                if (ahead > -behind || (ahead == -behind && Vector3.Dot(n, a - centroid) < 0f)) n = -n;
                 var p = new Plane3(n, Vector3.Dot(n, a));
                 bool dup = false;
                 foreach (Plane3 q in planes)

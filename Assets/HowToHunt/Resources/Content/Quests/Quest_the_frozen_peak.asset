@@ -22,8 +22,8 @@ MonoBehaviour:
   Count: 2000
   RewardCoins: 600
   Unlocks: mountain_route
-  Offer: Past the south rocks there's a slide down to the mountain. Earn 2,000 coins and I'll show you the way through the rockfall.
+  Offer: 'Past the south rocks there''s a slide down to the mountain. Earn 2,000 coins first: you''ll need a down jacket up there, or the cold kills you.'
   Task: Earn 2,000 coins selling your catch
-  Waiting: Keep selling. Rosa pays double.
-  Done: 'The south trail''s open. Surf down to the peak, and pack something warm: it''s always snowing there.'
+  Waiting: 'Keep selling. Rosa pays double. And mind: no jacket, no mountain.'
+  Done: 'Good. Buy a down jacket before you go, at any outfitter. The slide is hard: there are flags on the way down.'
   Order: 25

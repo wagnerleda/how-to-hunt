@@ -24,7 +24,11 @@ namespace HowToHunt.Tests
             Assert.That(prey[0].Def, Is.Not.Null);
             Assert.That(prey[1].Def, Is.Not.Null);
 
-            EconomySimulator.Result r = EconomySimulator.Run(prey, Loadouts.AllTools, Loadouts.AllUpgrades,
+            // Mountain gear (snowshoes, the down jacket) is bought with forest and desert money, not on the Plains.
+            var plains = new List<UpgradeDefinition>();
+            foreach (UpgradeDefinition u in Loadouts.AllUpgrades)
+                if (u.Effect != UpgradeEffect.Snowshoes && u.Effect != UpgradeEffect.ColdProtection) plains.Add(u);
+            EconomySimulator.Result r = EconomySimulator.Run(prey, Loadouts.AllTools, plains,
                 catchesPerTrip: 12, secondsPerSellTrip: 20f, secondsPerSwing: 0.5f, freeSlots: 1);
 
             Assert.That(r.AllOwned, Is.True, "Every Plains upgrade should be reachable.");

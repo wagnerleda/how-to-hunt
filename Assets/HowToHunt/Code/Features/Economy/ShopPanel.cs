@@ -407,6 +407,7 @@ namespace HowToHunt.Economy
                 case UpgradeEffect.InventorySlots: effect = $"+{u.Value:0} slots"; break;
                 case UpgradeEffect.SummonBoss: effect = u.Summons != null ? $"Wakes {u.Summons.Noun} (used up)" : "A bait"; break;
                 case UpgradeEffect.Snowshoes: effect = "No sliding on ice or steep snow"; break;
+                case UpgradeEffect.ColdProtection: effect = "Warm in the Mountains: no freezing"; break;
                 default: effect = string.Empty; break;
             }
             return string.IsNullOrEmpty(u.Description) ? effect : $"<b>{effect}</b>. {u.Description}";

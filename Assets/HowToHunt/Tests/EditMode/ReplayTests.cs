@@ -114,6 +114,46 @@ namespace HowToHunt.Tests
         }
 
         [Test]
+        public void MountainSurf_TheStormRouteCanBeDone()
+        {
+            // The scripted run (MovementLabTools.MountainPilot) rides all eleven Storm ramps (bends, the transfer, the
+            // drop, the tight bend) and leaves the Finish ramp above the Mountains' landing (y -400.7 past z -867.5).
+            MoveDemo demo = LoadDemo("scripted_mountain_surf");
+            MoveState s = demo.Start;
+            BrushWorld world = World(demo.Map);
+            float best = 0f;
+            bool overLanding = false;
+            foreach (MoveCmd cmd in demo.Cmds)
+            {
+                MoveCmd c = cmd;
+                PlayerMove.Step(ref s, in c, demo.Config, world, demo.TickDelta);
+                best = System.MathF.Max(best, PlayerMove.HorizontalSpeed(s.Velocity));
+                if (s.Position.Z < -867.5f && s.Position.Y > -400.7f) overLanding = true;
+            }
+            Assert.IsTrue(overLanding, "the run should leave the Finish ramp still above the Mountains' landing");
+            Assert.Greater(best, 30f, "The Drop makes the route fast");
+        }
+
+        [Test]
+        public void SummitCourse_CanBeClimbed()
+        {
+            // The scripted climb (MovementLabTools.SummitPilot) takes every slab, gap, pillar, crouch-jump, ice run,
+            // beam and hop chain of the summit course and stands at the top (summit y -140.7).
+            MoveDemo demo = LoadDemo("scripted_summit_course");
+            MoveState s = demo.Start;
+            BrushWorld world = World(demo.Map);
+            float highest = float.MinValue;
+            foreach (MoveCmd cmd in demo.Cmds)
+            {
+                MoveCmd c = cmd;
+                PlayerMove.Step(ref s, in c, demo.Config, world, demo.TickDelta);
+                if (s.OnGround) highest = System.MathF.Max(highest, s.Position.Y);
+            }
+            Assert.Greater(highest, -150f, "the climb should end standing at the top of the course");
+            Assert.IsTrue(s.OnGround && s.Position.Y > -150f, "and stay there");
+        }
+
+        [Test]
         public void Bhop_StrafeAutopilot_GainsSpeed()
         {
             MoveDemo demo = LoadDemo("scripted_bhop_flat");

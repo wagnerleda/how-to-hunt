@@ -9,9 +9,10 @@ namespace HowToHunt.Editor
 {
     /// <summary>
     /// The fourth level, the Mountains (owner, 2026-11-29): a ~920 m square of snowy foothills with one enormous peak in
-    /// the middle (300 m round at its foot, 380 m high), all under a snowstorm that closes the view in. The lower slopes
-    /// can be walked; above, the faces are too steep (you slide, or surf), and ropes run up the north face from ledge to
-    /// ledge to the top. The summit is flattened into a round arena (the boss fight comes later): mostly ice you slide
+    /// the middle (300 m round at its foot, 260 m high since 2026-11-30), all under a snowstorm that closes the view in.
+    /// The lower slopes can be walked; above, the faces are too steep (you slide, or surf), and a course of rock ledges
+    /// spirals up the faces to the top (GrayboxSceneBuilder.SummitCourse.cs, 2026-11-30: technical jumps instead of ropes).
+    /// The cold kills without a down jacket (ColdArea, PlayerHealth). The summit is flattened into a round arena (the boss fight comes later): mostly ice you slide
     /// on, with a few patches of dark rock where you can stand still, ringed by rocks. Storm Camp at the foot of the
     /// route (Inga's trading post x3, Pema at the fire, a totem). Animals: snow hares, ptarmigans, snow foxes, mountain
     /// goats on the lower slopes and grey wolf packs far from camp. Deterministic, with its own random sequence.
@@ -19,27 +20,22 @@ namespace HowToHunt.Editor
     public static partial class GrayboxSceneBuilder
     {
         private const float MHalf = 460f, MCorner = 70f, MBand = 40f, MountainCell = 6f;
-        private const float PeakRadius = 300f, SummitRadius = 42f, PeakHeight = 380f, PeakSteepness = 1.35f;
+        private const float PeakRadius = 300f, SummitRadius = 42f, PeakHeight = 260f, PeakSteepness = 1.35f;
         private const float MountainLandingHalfWidth = 16f;
         private const double MountainExpectedSale = 420;
         private const float MountainPriceMultiplier = 3f;
-        private const int RopeLegs = 10;
-        private const float RopeZig = 4f, RopeAbove = 0.9f, RopePiece = 3f, RopeVolumeWidth = 4.5f, RopeVolumeThickness = 6f, RopeVolumeLift = 1.2f;
         private const float StormFog = 150f;
-        private const float RopeFootNormalY = 0.86f, RopeFootSpare = 3f; // walking in, the ropes start 3 m before the snow gets steeper than ~30 degrees
-        private const float JunctionSize = 6f;   // the roomy climbing volume where two ropes meet
-        private const float LedgeAside = 5.4f; // a ledge's centre from the rope, sideways (clear of the rope's climbing volume)
         private static readonly Color StormFogColor = new Color(0.8f, 0.84f, 0.9f, 1f);
 
         // The map hangs off the end of the route: its north edge is just past the last ramp. Properties, not fields:
         // the route's arrays live in another file and C# doesn't order static fields across partial files.
         private static float MMaxZ => MtnRouteEnd.z - 2f;
         private static float MMinZ => MMaxZ - 2f * MHalf;
-        private static float MMinX => MountainRouteX - MHalf;
-        private static float MMaxX => MountainRouteX + MHalf;
-        private static Vector3 PeakCenter => new Vector3(MountainRouteX, MountainY, MMaxZ - MHalf);
+        private static float MMinX => MountainLandX - MHalf;
+        private static float MMaxX => MountainLandX + MHalf;
+        private static Vector3 PeakCenter => new Vector3(MountainLandX, MountainY, MMaxZ - MHalf);
         private static float SummitY => MountainY + PeakHeight;
-        private static Vector3 StormCamp => new Vector3(MountainRouteX - 40f, MountainY, MMaxZ - 60f);
+        private static Vector3 StormCamp => new Vector3(MountainLandX - 40f, MountainY, MMaxZ - 60f);
 
         private static float OutsideMountains(float x, float z)
         {
@@ -55,7 +51,7 @@ namespace HowToHunt.Editor
         {
             Vector3 camp = StormCamp;
             float c = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(((new Vector2(x, z) - new Vector2(camp.x, camp.z)).magnitude - 16f) / 12f));
-            float dx = Mathf.Abs(x - MountainRouteX);
+            float dx = Mathf.Abs(x - MountainLandX);
             float landing = z > MMaxZ - 40f
                 ? (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((dx - (MountainLandingHalfWidth - 4f)) / 8f))) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((MMaxZ - 30f - z) / 12f)))
                 : 0f;
@@ -163,7 +159,7 @@ namespace HowToHunt.Editor
 
             BuildMountainBoundary(root, rng);
             BuildStormCamp(root, props, zones, signs);
-            BuildRopes(root, signs, rng);
+            BuildSummitCourse(root, zones, signs);
             BuildSummit(root, rng);
             BuildMountainScatter(root, props, rng);
             BuildMountainFauna(root, props, rng);
@@ -172,6 +168,8 @@ namespace HowToHunt.Editor
             var area = new Bounds(new Vector3(PeakCenter.x, (MountainY - 20f + SummitY + 80f) * 0.5f, PeakCenter.z),
                 new Vector3(2f * MHalf + 40f, SummitY + 80f - (MountainY - 20f), 2f * MHalf + 40f));
             root.gameObject.AddComponent<Snowfall>().Configure(area, 1400f, new Vector2(4.5f, -2f));
+            // The cold: anywhere on the map, the summit included (a down jacket or a fire keeps you alive).
+            root.gameObject.AddComponent<ColdArea>().Configure(area);
             _terrain = previous;
         }
 
@@ -191,21 +189,21 @@ namespace HowToHunt.Editor
                     RockWall(walls, $"Rim {i}", a, b, GroundY, capTop, rng, "Cliff", "CliffDark");
                     continue;
                 }
-                SplitAtOpeningX(a, b, MountainRouteX, MountainLandingHalfWidth, out _, out _, Pieces);
+                SplitAtOpeningX(a, b, MountainLandX, MountainLandingHalfWidth, out _, out _, Pieces);
                 for (int k = 0; k < Pieces.Count; k += 2) RockWall(walls, $"Rim {i}.{k / 2}", Pieces[k], Pieces[k + 1], GroundY, capTop, rng, "Cliff", "CliffDark");
             }
             // The landing strip's sides, from the ring out to the edge where the ramps end.
             float ringZ = MMaxZ - MBand - 20f;
-            for (int k = 0; k < 120; k++) if (OutsideMountains(MountainRouteX, ringZ) < 6f) ringZ += 0.5f;
+            for (int k = 0; k < 120; k++) if (OutsideMountains(MountainLandX, ringZ) < 6f) ringZ += 0.5f;
             for (int s = -1; s <= 1; s += 2)
             {
-                float x = MountainRouteX + s * (MountainLandingHalfWidth + 1f);
+                float x = MountainLandX + s * (MountainLandingHalfWidth + 1f);
                 RockWall(walls, $"Landing Side {(s < 0 ? "W" : "E")}", new Vector3(x, 0f, ringZ), new Vector3(x, 0f, MMaxZ + 2f), GroundY, capTop, rng, "Cliff", "CliffDark");
             }
             float north = MMaxZ + 3f, floorY = MountainY - 40f;
-            CliffFace(root, "Mountain Cliff North W", MMinX - 20f, MountainRouteX - MountainLandingHalfWidth, north, north + 4f, floorY, MountainY + 30f, "CliffDark");
-            CliffFace(root, "Mountain Cliff North E", MountainRouteX + MountainLandingHalfWidth, MMaxX + 20f, north, north + 4f, floorY, MountainY + 30f, "CliffDark");
-            CliffFace(root, "Mountain Cliff Landing", MountainRouteX - MountainLandingHalfWidth, MountainRouteX + MountainLandingHalfWidth, north, north + 4f, floorY, MountainY - 0.3f, "CliffDark");
+            CliffFace(root, "Mountain Cliff North W", MMinX - 20f, MountainLandX - MountainLandingHalfWidth, north, north + 4f, floorY, MountainY + 30f, "CliffDark");
+            CliffFace(root, "Mountain Cliff North E", MountainLandX + MountainLandingHalfWidth, MMaxX + 20f, north, north + 4f, floorY, MountainY + 30f, "CliffDark");
+            CliffFace(root, "Mountain Cliff Landing", MountainLandX - MountainLandingHalfWidth, MountainLandX + MountainLandingHalfWidth, north, north + 4f, floorY, MountainY - 0.3f, "CliffDark");
         }
 
         private static Vector3 MountainRingPoint(float t, float outward)
@@ -228,8 +226,8 @@ namespace HowToHunt.Editor
             Vector3 c = OnGround(StormCamp);
             var rng = new System.Random(1129);
 
-            ZoneAt(zones, "Mountain Landing", new Vector3(MountainRouteX, MountainY + 1f, MMaxZ - 14f), new Vector3(20f, 2f, 14f), ZoneKind.Checkpoint, 180f);
-            Sign(signs, "THE MOUNTAINS\n<size=55%>Storm Camp is just to the west - the peak is south, in the storm</size>", new Vector3(MountainRouteX + 12f, MountainY + 3.6f, MMaxZ - 22f), 0f, 1.3f);
+            ZoneAt(zones, "Mountain Landing", new Vector3(MountainLandX, MountainY + 1f, MMaxZ - 14f), new Vector3(20f, 2f, 14f), ZoneKind.Checkpoint, 180f);
+            Sign(signs, "THE MOUNTAINS\n<size=55%>Storm Camp is just to the west - the peak is south, in the storm</size>", new Vector3(MountainLandX + 12f, MountainY + 3.6f, MMaxZ - 22f), 0f, 1.3f);
 
             Prop(camp, "campfire_stones", c + new Vector3(0f, 0f, 0f), 3f, rng, collide: false, yaw: 0f);
             Prop(camp, "campfire_logs", c + new Vector3(0f, 0f, 0f), 3f, rng, collide: false, yaw: 30f);
@@ -255,148 +253,6 @@ namespace HowToHunt.Editor
             Sign(signs, "MOUNTAINS\n<size=55%>test pad</size>", labPad + new Vector3(0f, 2.4f, 0f), 0f, 0.9f);
             Sign(signs, "STORM CAMP\n<size=55%>keep near the fire - the wolves come close in the storm</size>", c + new Vector3(0f, 4f, -12f), 0f, 1.3f);
         }
-
-        // --- the ropes ------------------------------------------------------------------------------------------------
-
-        /// <summary>The rope route's ledges, from the foot of the steep part to the summit's lip, zigzagging up the north face.</summary>
-        private static Vector3 RopeLedge(int k)
-        {
-            Vector3 c = PeakCenter;
-            float startR = RopeFootRadius(); // the foot of the ropes: gentle enough to walk up to without gliding
-            float f = k / (float)RopeLegs;
-            float r = Mathf.Lerp(startR, SummitRadius - 3f, f);
-            float zig = k == RopeLegs ? 0f : (k % 2 == 0 ? -RopeZig : RopeZig) * (1f - 0.4f * f);
-            float angle = zig * Mathf.Deg2Rad; // 0 = north, toward the camp
-            float x = c.x + Mathf.Sin(angle) * r, z = c.z + Mathf.Cos(angle) * r;
-            return new Vector3(x, MountainHeight(x, z), z);
-        }
-
-
-        /// <summary>
-        /// Where the ropes start (owner, 2026-11-29: you couldn't reach the first rope, the steep snow glided you away):
-        /// walking in from the foothills along the first rope's line, a few metres before the snow gets steeper than
-        /// RopeFootNormalY (~30 degrees, gentler than the auto-glide's ~35), so you can always walk up to it.
-        /// </summary>
-        private static float RopeFootRadius()
-        {
-            Vector3 c = PeakCenter;
-            float angle = -RopeZig * Mathf.Deg2Rad;
-            // Walk in from the foothills; the first snow too steep to stand on is just past the foot (keep a few metres back).
-            for (float r = PeakRadius + 30f; r > SummitRadius; r -= 1f)
-                if (SlopeNormalY(c.x + Mathf.Sin(angle) * r, c.z + Mathf.Cos(angle) * r) < RopeFootNormalY) return r + RopeFootSpare;
-            return PeakRadius;
-        }
-
-        /// <summary>The up component of the ground's normal at a point (1 = flat), from the height function.</summary>
-        private static float SlopeNormalY(float x, float z)
-        {
-            const float e = 1.5f;
-            float dx = (MountainHeight(x + e, z) - MountainHeight(x - e, z)) / (2f * e);
-            float dz = (MountainHeight(x, z + e) - MountainHeight(x, z - e)) / (2f * e);
-            return 1f / Mathf.Sqrt(1f + dx * dx + dz * dz);
-        }
-        private static void BuildRopes(Transform root, Transform signs, System.Random rng)
-        {
-            Transform ropes = Group(root, "Ropes");
-            Transform volumes = Group(ropes, "Rope Volumes (climb)");
-            Vector3 foot = RopeLedge(0);
-            Sign(signs, "THE ROPES\n<size=55%>look up the rope and push forward to climb - crouch slides down, jump lets go</size>",
-                foot + new Vector3(4f, 3.2f, 4f), 180f, 1.1f);
-            for (int k = 0; k < RopeLegs; k++)
-            {
-                Vector3 a = RopeLedge(k), b = RopeLedge(k + 1);
-                if (k > 0)
-                {
-                    RopeLedgeSlab(ropes, $"Ledge {k}", a, RopeLedge(k - 1), b);
-                    JunctionVolume(volumes, $"Junction {k} (climb)", a);
-                }
-                Post(ropes, $"Stake {k}", a);
-                // The rope follows the face: short pieces just above the rock, each with its climbing volume.
-                float flat = new Vector2(b.x - a.x, b.z - a.z).magnitude;
-                int pieces = Mathf.Max(2, Mathf.CeilToInt(flat / RopePiece));
-                Vector3 prev = RopePoint(a, b, 0f);
-                for (int j = 1; j <= pieces; j++)
-                {
-                    Vector3 next = RopePoint(a, b, j / (float)pieces);
-                    RopePieceAt(ropes, volumes, $"Rope {k + 1}.{j}", prev, next);
-                    prev = next;
-                }
-            }
-            Post(ropes, "Stake Top", RopeLedge(RopeLegs));
-        }
-
-        private static Vector3 RopePoint(Vector3 a, Vector3 b, float t)
-        {
-            float x = Mathf.Lerp(a.x, b.x, t), z = Mathf.Lerp(a.z, b.z, t);
-            return new Vector3(x, MountainHeight(x, z) + RopeAbove, z);
-        }
-
-        private static void RopePieceAt(Transform ropes, Transform volumes, string name, Vector3 from, Vector3 to)
-        {
-            Vector3 d = to - from;
-            float len = d.magnitude;
-            if (len < 0.01f) return;
-            Quaternion rot = Quaternion.LookRotation(d / len, Vector3.up);
-            Vector3 mid = (from + to) * 0.5f;
-            GameObject rope = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            rope.name = name;
-            Object.DestroyImmediate(rope.GetComponent<Collider>());
-            rope.transform.SetParent(ropes, false);
-            rope.transform.SetPositionAndRotation(mid, rot);
-            rope.transform.localScale = new Vector3(0.07f, 0.07f, len + 0.1f);
-            rope.GetComponent<MeshRenderer>().sharedMaterial = Palette.Get("Rope");
-            GameObjectUtility.SetStaticEditorFlags(rope, StaticEditorFlags.BatchingStatic);
-            // The volume you climb in: wider than the rope, reaching into the rock and a little out from it.
-            GameObject vol = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            vol.name = name + " (climb)";
-            Object.DestroyImmediate(vol.GetComponent<Collider>());
-            vol.transform.SetParent(volumes, false);
-            vol.transform.SetPositionAndRotation(mid + rot * new Vector3(0f, RopeVolumeLift, 0f), rot);
-            vol.transform.localScale = new Vector3(RopeVolumeWidth, RopeVolumeThickness, len + 0.8f);
-            vol.GetComponent<MeshRenderer>().enabled = false;
-            SimBrush brush = vol.AddComponent<SimBrush>();
-            brush.Shape = SimBrush.ShapeKind.Box;
-            brush.Surface = SurfaceFlags.Climb;
-        }
-
-        /// <summary>
-        /// A rock ledge beside a rope junction (never on the rope's path: climbing into its underside would stop you):
-        /// strafe off the rope onto it to rest, strafe back on to go on.
-        /// </summary>
-        private static void RopeLedgeSlab(Transform ropes, string name, Vector3 at, Vector3 below, Vector3 above)
-        {
-            Vector3 c = PeakCenter;
-            float outAngle = Mathf.Atan2(at.x - c.x, at.z - c.z);
-            var tangent = new Vector3(Mathf.Cos(outAngle), 0f, -Mathf.Sin(outAngle));
-            // The ropes zigzag: both leave the junction toward the same side, so the ledge goes on the other side (outside the turn).
-            float side = Vector3.Dot(at - (below + above) * 0.5f, tangent) >= 0f ? 1f : -1f;
-            Vector3 p = at + tangent * (side * LedgeAside);
-            float top = MountainHeight(p.x, p.z) + 0.15f;
-            Box(ropes, name, new Vector3(p.x, top - 1.7f, p.z), new Vector3(4f, 3.4f, 4.5f), "CliffDark", outAngle * Mathf.Rad2Deg);
-        }
-
-        /// <summary>
-        /// Where two ropes meet the route turns sharply (it zigzags): a roomy climbing volume round the turn, so the
-        /// momentum of one rope doesn't carry you out of reach before the next catches you.
-        /// </summary>
-        private static void JunctionVolume(Transform volumes, string name, Vector3 at)
-        {
-            Vector3 c = PeakCenter;
-            float outAngle = Mathf.Atan2(at.x - c.x, at.z - c.z) * Mathf.Rad2Deg;
-            GameObject vol = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            vol.name = name;
-            Object.DestroyImmediate(vol.GetComponent<Collider>());
-            vol.transform.SetParent(volumes, false);
-            vol.transform.SetPositionAndRotation(at + new Vector3(0f, RopeAbove, 0f), Quaternion.Euler(0f, outAngle, 0f));
-            vol.transform.localScale = new Vector3(JunctionSize, JunctionSize, JunctionSize);
-            vol.GetComponent<MeshRenderer>().enabled = false;
-            SimBrush brush = vol.AddComponent<SimBrush>();
-            brush.Shape = SimBrush.ShapeKind.Box;
-            brush.Surface = SurfaceFlags.Climb;
-        }
-
-        private static void Post(Transform ropes, string name, Vector3 at) =>
-            Visual(ropes, name, at + new Vector3(0f, 0.6f, 0f), new Vector3(0.18f, 1.4f, 0.18f), "Wood");
 
         // --- the summit ---------------------------------------------------------------------------------------------
 
@@ -487,7 +343,7 @@ namespace HowToHunt.Editor
                 var p = new Vector3(Range(rng, MMinX, MMaxX), 0f, Range(rng, MMinZ, MMaxZ));
                 float o = OutsideMountains(p.x, p.z);
                 if (o < -MBand - 18f || o > -MBand + 4f) continue;
-                if (Mathf.Abs(p.x - MountainRouteX) < MountainLandingHalfWidth + 6f && p.z > MMaxZ - 60f) continue;
+                if (Mathf.Abs(p.x - MountainLandX) < MountainLandingHalfWidth + 6f && p.z > MMaxZ - 60f) continue;
                 lists[rng.Next(pines.Length)].Add(Instance(p, Range(rng, 1.3f, 2f), rng));
             }
             for (int k = 0; k < pines.Length; k++)
@@ -514,7 +370,7 @@ namespace HowToHunt.Editor
             float[] foxAt = { 40f, 160f, 280f };
             for (int i = 0; i < foxAt.Length; i++)
                 Spawner(root, $"Snow Foxes {i + 1}", "prey.snow_fox", FoothillAt(foxAt[i], 120f) + new Vector3(0f, 0.2f, 0f), 2, 12f, 60f);
-            // Goats on the lower slopes, just below where the ropes start.
+            // Goats on the lower slopes, just below where the summit course starts.
             float[] goatAt = { 30f, 110f, 200f, 290f };
             for (int i = 0; i < goatAt.Length; i++)
                 Spawner(root, $"Mountain Goats {i + 1}", "prey.mountain_goat", FoothillAt(goatAt[i], -22f) + new Vector3(0f, 0.3f, 0f), 2, 10f, 75f);

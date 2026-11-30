@@ -10,7 +10,9 @@ A co-op (1-8 players, Steam P2P) first-person hunting game with Source-style mov
 prey alive with a net or kill it with a knife or guns, carry it (limited slots), sell it at camp, buy upgrades, guns and
 attachments, do quests for camp characters, and reach new biomes through movement courses. Three maps so far: the
 **Plains** (start, camp, lab gate), the **Pine Forest** (reached by surfing three ramps; the Old Bear boss) and the
-**Red Desert** (reached by a much harder five-ramp surf route once the bear has fallen; snakes and scorpions with venom).
+**Red Desert** (reached by a much harder five-ramp surf route once the bear has fallen; snakes and scorpions with venom)
+and the **Mountains** (always open: an eleven-ramp surf route with checkpoints from the desert's south rim; the cold kills
+without a down jacket; a jump course spirals to the summit).
 The **movement lab** next to the Plains is the test zone (courses, the full Armory, test pads to every map). A sacred **totem** by every camp takes players to any region they have discovered.
 
 ## Where things are
@@ -18,7 +20,7 @@ The **movement lab** next to the Plains is the test zone (courses, the full Armo
 |---|---|
 | Project | Unity 6000.6.9f1, URP, `Assets/HowToHunt` |
 | The one scene | `Assets/HowToHunt/Scenes/Graybox.unity`, **generated**: never edit it by hand |
-| Scene generation | `Code/Editor/GrayboxSceneBuilder*.cs` (one partial per map: `.cs` lab, `.Plains`, `.Forest`, `.Desert`, `.DesertRoute`, `.Menu`) |
+| Scene generation | `Code/Editor/GrayboxSceneBuilder*.cs` (one partial per map: `.cs` lab, `.Plains`, `.Forest`, `.Desert`, `.DesertRoute`, `.Mountains`, `.MountainRoute`, `.SummitCourse`, `.Menu`) |
 | Content (prey, tools, upgrades, attachments, NPCs, quests) | ScriptableObjects in `Resources/Content`, **generated** by `Code/Editor/GeneratedContent*.cs` (`.cs`, `.Forest`, `.Desert`, `.Quests`) |
 | Procedural models | `Code/Editor/CreatureModels.cs` (animals, cacti), `AvatarBuilder.cs` (the stick figure), `GeneratedAssets.cs` (prefabs, materials, font) |
 | Runtime code | `Code/Foundation`, `Sim` (no UnityEngine: console, ids, movement, collision, prey brains, economy math), `Core`, `Net`, `Platform`, `Features/*` (Player, Hunting, Economy, Npcs, Avatar, Bosses), `UI`, `DevTools` |
@@ -85,8 +87,25 @@ body that returns a string). That is how most verification here is done (telepor
   steeper than `sv_glide_steep` (unless `MoveButtons.Snowshoes`) cuts friction and adds gravity along the slope.
   Snowshoes: an `UpgradeEffect.Snowshoes` upgrade; `PlayerInputSampler.Snowshoes` sets the button, the host checks
   `PlayerMotor.HostOwnsSnowshoes`. Items slide on snowy slopes too (`ItemPhysics`).
-  Tests: `IceAndRopeTests`. Rope geometry: `GrayboxSceneBuilder.BuildRopes` (short pieces just above the face, deep
-  volumes, a roomy volume at each junction, ledges beside the junctions, never on the path).
+  Tests: `IceAndRopeTests`. Ropes stay in the sim (and the lab's tests) but the Mountains no longer use them
+  (2026-11-30: the summit course replaced them).
+- **Mountain surf route** (`GrayboxSceneBuilder.MountainRoute.cs`, 2026-11-30, after surf_boreas): `MtnCourse` lists the
+  eleven ramps (yaw, length, width, gap/offset/drop, joined bends, checkpoints); `MtnSegments` derives their positions.
+  Bends are joined ramps that start lower by `BendDrop` (a rotated start cap stands proud of the previous face on the
+  inside of the turn). Every ramp and gap has its own fall zone (back to the last checkpoint). `MountainPilot` in
+  `MovementLabTools` rides it (`scripted_mountain_surf`, `ReplayTests.MountainSurf_TheStormRouteCanBeDone`).
+- **Summit course** (`GrayboxSceneBuilder.SummitCourse.cs`): `SummitSteps` spirals up the peak from the north foot:
+  per stage a walk-up slab, a landing, then one technique in turn (gaps, pillars, crouch-jumps, an ice run, a beam, a
+  hop chain), a rest ledge, a checkpoint every third stage. Steps sit just off the face (`OnFace`); fall bands under
+  each stage stay below any lower step. `SummitPilot` climbs it (`scripted_summit_course`, about 250 s; it settles at a
+  ledge's back edge, takes a run-up, and corrects in the air by predicting where it lands).
+- **Cold** (`Core/World/ColdArea.cs`, `PlayerHealth.HostColdTick`): inside a `ColdArea` (the whole Mountains map)
+  without a `UpgradeEffect.ColdProtection` upgrade (the Down Jacket, 450 c) and away from a cooking fire, the chill
+  rises over `sv_cold_freeze_time`, then `sv_cold_damage` per second until you are down; it thaws over
+  `sv_cold_warmup_time`. `HealthHud` frosts the screen and counts down. Hooks set by `EconomyNet`
+  (`HostWarmlyDressed`, `HostNearFire`).
+- **Convex mesh brushes** (`Brush.FromConvexMesh`): face normals are oriented by the vertices (all behind each face),
+  not by the bounds' centre, which used to turn long, low, rotated wedges into solid blocks (2026-11-30).
 - **Snowstorm** (`Core/World/Snowfall.cs` on the Mountains root, `r_snow`, `cl_storm_wind`): blowing snow round the
   camera and wind inside its area. The short sight is the area's own fog (`StreamedArea` fog distance and colour;
   `RenderDistance.LevelFogColor` also turns the sky to the fog colour).
@@ -132,11 +151,12 @@ body that returns a string). That is how most verification here is done (telepor
 | Plains | x -100..100, z 115..315, camp (-30, 0, 135) | start |
 | Pine Forest | x 365..485, z 167..287, y -50, camp (392, -50, 203) | east trail (quest "Beyond the Trees") then three surf ramps |
 | Red Desert | x 380..520, z -341..-201, y -178, camp (410, -178, -231) | forest south trail (Old Bear dead) then five hard surf ramps; lab test pad |
-| Mountains | x -20..900, z ~-1551..-631, floor y ~-285, peak centre (440, -1091), summit y ~95, Storm Camp (400, -285, -691) | desert south trail ("The Frozen Peak") then four surf ramps; lab test pad |
+| Mountains | x 96..1016, z -1790..-870, floor y ~-401, peak centre (556, -1330), summit y ~-141, Storm Camp (516, -401, -930) | desert south trail (always open) then the eleven-ramp Storm route (CP 1, CP 2); lab test pad; the summit by the jump course; the cold kills without a down jacket |
 
 ## Open issues and next steps (as of 2026-11-24)
-- **Not yet played by the owner**: everything in PLAN Phases 6.2b-6.7 (bear, armory, shop, desert, routes, poison).
-  Ask for their play test before building on it.
+- **Not yet played by the owner**: everything in PLAN Phases 6.2b-6.12 (bear, armory, shop, desert, routes, poison,
+  ..., the Storm route, the summit course, the cold). Ask for their play test before building on it. The summit course
+  was tuned with a pilot, not a person: its gaps may need easing (or hardening) after the owner tries it.
 - **Performance (open)**: the owner still feels freezes. ADR 0013's follow-up has the latest `perf_bench` numbers:
   averages fine, 30-40 ms stalls on camera moves with the render thread waiting on the main thread (cause not found
   yet: take a Profiler capture of a development build), ~210 B/frame of allocations to hunt down, Plains draw calls over
