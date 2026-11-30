@@ -16,6 +16,11 @@ namespace HowToHunt.Core
         [SerializeField] private float _footRadius;
         [SerializeField] private float _summitY;
         [SerializeField] private float _summitRadius;
+        [SerializeField] private SimTerrain _terrain;   // the peak's ground (without the course's ledges)
+
+        private const float UphillStep = 1f;            // metres per step when climbing the fall line
+        private const int UphillSteps = 400;
+        private const float FlatGradient = 0.03f;       // flatter than this is the summit: stop climbing
 
         private static readonly List<AvalancheSlope> Registered = new List<AvalancheSlope>(2);
 
@@ -25,8 +30,9 @@ namespace HowToHunt.Core
         public float FootRadius => _footRadius;
         public float SummitRadius => _summitRadius;
 
-        public void Configure(Vector3 center, float footRadius, float summitY, float summitRadius)
+        public void Configure(Vector3 center, float footRadius, float summitY, float summitRadius, SimTerrain terrain)
         {
+            _terrain = terrain;
             _center = center;
             _footRadius = footRadius;
             _summitY = summitY;
@@ -76,6 +82,31 @@ namespace HowToHunt.Core
             float r = (lo + hi) * 0.5f;
             float px = _center.x + dir.x * r, pz = _center.z + dir.y * r;
             return new Vector3(px, GroundY(px, pz, world), pz);
+        }
+
+        /// <summary>
+        /// Up the fall line from (x, z) to this height (or the summit's flat): snow let go there rolls back down that same
+        /// line onto (x, z). Climbs the terrain's own slope, which isn't quite straight out from the centre (a ball let
+        /// go on the radius passed 4-6 m wide of you). Falls back to <see cref="PointAbove"/> without a terrain.
+        /// </summary>
+        public Vector3 PointUphill(float x, float z, float height, ICollisionWorld world)
+        {
+            if (_terrain == null) return PointAbove(x, z, height, world);
+            float h = _terrain.HeightAt(x, z);
+            if (float.IsNaN(h)) return PointAbove(x, z, height, world);
+            for (int i = 0; i < UphillSteps && h < height; i++)
+            {
+                float gx = (_terrain.HeightAt(x + 1f, z) - _terrain.HeightAt(x - 1f, z)) * 0.5f;
+                float gz = (_terrain.HeightAt(x, z + 1f) - _terrain.HeightAt(x, z - 1f)) * 0.5f;
+                float g = Mathf.Sqrt(gx * gx + gz * gz);
+                if (float.IsNaN(g) || g < FlatGradient) break;
+                x += gx / g * UphillStep;
+                z += gz / g * UphillStep;
+                float next = _terrain.HeightAt(x, z);
+                if (float.IsNaN(next)) break;
+                h = next;
+            }
+            return new Vector3(x, GroundY(x, z, world), z);
         }
 
         /// <summary>Downhill on the ground plane here: straight out from the peak's centre.</summary>

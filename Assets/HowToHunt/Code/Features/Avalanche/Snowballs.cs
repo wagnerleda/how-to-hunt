@@ -75,7 +75,10 @@ namespace HowToHunt.Avalanche
         private const float PlayerHalfWidth = 0.45f, PlayerHalfHeight = 0.95f;
         private const float AboveFoot = 8f;             // hunters lower than this on the slope get no snowballs
         private const float AvalancheAhead = 30f;      // timed avalanches start this far above the highest hunter
-        private const float SpreadDegrees = 2.5f;       // snowballs are let go a little to either side of you (~4 m at mid-slope)
+        private const float Spread = 1.2f;             // m: a snowball comes down up to this far to either side of you
+        private const float LobHeight = 6f;            // m above the slope where it breaks off
+        private const float LobSpeed = 14f;            // m/s along the ground on its way down to you...
+        private const float LobTimeMin = 1f, LobTimeMax = 2.2f; // ...taking this long (time to see it and move)
         private const float AvalancheKick = 4f;         // m/s downhill as an avalanche lets go
         private const float ExplosionReach = 5f;        // how far below the snow surface a blast still sets it off
 
@@ -188,7 +191,7 @@ namespace HowToHunt.Avalanche
             AvalancheSlope slope = AvalancheSlope.At(me.transform.position);
             if (slope == null) { console.Warn("Not on the peak."); return; }
             Vector3 p = me.transform.position;
-            HostAvalanche(slope, slope.PointAbove(p.x, p.z, Mathf.Min(slope.SummitY, p.y + DropHeight.Value), SimWorld.Current));
+            HostAvalanche(slope, slope.PointUphill(p.x, p.z, Mathf.Min(slope.SummitY, p.y + DropHeight.Value), SimWorld.Current));
         }
 
         private static void HostSpawnTimed()
@@ -209,14 +212,18 @@ namespace HowToHunt.Avalanche
                 if (!NextFor.TryGetValue(p.OwnerId, out float next)) { NextFor[p.OwnerId] = now + Interval.Value * (0.5f + (float)_rng.NextDouble()); continue; }
                 if (now < next) continue;
                 NextFor[p.OwnerId] = now + Interval.Value * (0.7f + 0.6f * (float)_rng.NextDouble());
-                // Let it go up the slope above you, a little to one side: it comes down onto your line.
-                Vector3 c = slope.Center;
-                float angle = Mathf.Atan2(at.x - c.x, at.z - c.z) + ((float)_rng.NextDouble() * 2f - 1f) * SpreadDegrees * Mathf.Deg2Rad;
-                float r = new Vector2(at.x - c.x, at.z - c.z).magnitude;
+                // A lump of snow breaks off above you, up your fall line, and comes down on where you stand (give or take
+                // a metre): rolling, the course's ledges above you threw it 4-8 m wide, so it is lobbed instead (over
+                // the face) and rolls on from wherever it lands. Keep moving and it misses.
+                float side = ((float)_rng.NextDouble() * 2f - 1f) * Spread;
+                Vector3 across = Vector3.Cross(Vector3.up, slope.Downhill(at));
+                Vector3 target = at + across * side;
                 float height = Mathf.Min(slope.SummitY - 1f, at.y + DropHeight.Value);
-                Vector3 from = slope.PointAbove(c.x + Mathf.Sin(angle) * r, c.z + Mathf.Cos(angle) * r, height, SimWorld.Current);
-                float radius = Radius.Value;
-                HostSpawn(from + Vector3.up * (radius + 0.3f), Vector3.zero, radius, MaxRadius.Value, false);
+                Vector3 from = slope.PointUphill(target.x, target.z, height, SimWorld.Current) + Vector3.up * LobHeight;
+                Vector3 d = target - from;
+                float t = Mathf.Clamp(new Vector2(d.x, d.z).magnitude / LobSpeed, LobTimeMin, LobTimeMax);
+                var v = new Vector3(d.x / t, (d.y + 0.5f * SnowballPhysics.Gravity * t * t) / t, d.z / t);
+                HostSpawn(from, v, Radius.Value, MaxRadius.Value, false);
             }
             if (busiest == null) { _nextAvalanche = now + AvalancheInterval.Value; return; }
             if (AvalancheInterval.Value > 0f && now >= _nextAvalanche)
@@ -224,7 +231,7 @@ namespace HowToHunt.Avalanche
                 _nextAvalanche = now + AvalancheInterval.Value * (0.8f + 0.4f * (float)_rng.NextDouble());
                 Vector3 target = highestAt;
                 float h = Mathf.Min(busiest.SummitY - 1f, highest + AvalancheAhead);
-                HostAvalanche(busiest, busiest.PointAbove(target.x, target.z, h, SimWorld.Current));
+                HostAvalanche(busiest, busiest.PointUphill(target.x, target.z, h, SimWorld.Current));
             }
         }
 

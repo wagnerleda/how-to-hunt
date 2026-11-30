@@ -77,7 +77,9 @@ namespace HowToHunt.Avalanche
             t.position = p;
             t.localScale = Vector3.one * (2f * b.Body.Radius);
             _shown.Add(new Shown { Ball = b, Tf = t, Pos = p });
+            // A warning: an avalanche rumbles, a snowball thumps as it breaks off.
             if (b.Avalanche) PlayNear("impactSoft_heavy", p, 1f, 0.35f);
+            else PlayNear("impactSoft_medium", p, 0.7f, 0.5f);
         }
 
         private void OnEnded(Snowball b)

@@ -172,7 +172,7 @@ namespace HowToHunt.Editor
             // The cold: anywhere on the map, the summit included (a down jacket or a fire keeps you alive).
             root.gameObject.AddComponent<ColdArea>().Configure(area);
             // Snowballs and avalanches come down the peak (2026-12-01; Features/Avalanche).
-            root.gameObject.AddComponent<AvalancheSlope>().Configure(PeakCenter, PeakRadius, SummitY, SummitRadius);
+            root.gameObject.AddComponent<AvalancheSlope>().Configure(PeakCenter, PeakRadius, SummitY, SummitRadius, _terrain);
             _terrain = previous;
         }
 

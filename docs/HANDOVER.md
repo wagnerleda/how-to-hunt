@@ -103,8 +103,9 @@ body that returns a string). That is how most verification here is done (telepor
   sit just off the face (`OnFace`). `SummitPilot` climbs it (`scripted_summit_course`, about 140 s; it settles at a
   ledge's back edge, takes a run-up, hops on from small pads, and corrects in the air by predicting where it lands).
 - **Snowballs and avalanches** (`Features/Avalanche`, 2026-12-01): `Snowballs` (host + every client, like `WorldItems`)
-  rolls `SnowballPhysics` bodies (Sim, deterministic, they grow as they roll) from a spawn broadcast; the host lets one go
-  up the slope above every hunter on the peak every `sv_snowball_interval` s, an avalanche (a row of big blocks, `HostAvalanche`)
+  rolls `SnowballPhysics` bodies (Sim, deterministic, they grow as they roll) from a spawn broadcast; the host lobs one
+  from up the hunter's fall line (`AvalancheSlope.PointUphill`, on the terrain's own slope) onto every hunter on the peak
+  every `sv_snowball_interval` s (rolled from the slope, the course's ledges threw them 4-8 m wide), an avalanche (a row of big blocks, `HostAvalanche`)
   every `sv_avalanche_interval` s above the highest hunter, and one wherever an explosion goes off on the snow
   (`PlayerTools.HostExplosion`). Hits (host): knocked downhill (`PlayerMotor.HostKnock`) and hurt. `AvalancheSlope`
   (Core/World, on the Mountains root) says where the peak is and finds the slope above a point. Cheat: `avalanche`.

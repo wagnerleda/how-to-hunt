@@ -190,7 +190,7 @@ The hunt itself gets more physical and the prey smarter. Grind goes up.
 | 2 | No checkpoints any more: a fall on the route starts you again at the desert rim; on the summit course you slide back down to the foot | "remove the checkpoint system" |
 | 3 | The mountain is smaller: 210 m round at its foot (was 300), 170 m high (was 260), the map 720 m square (was 920) | "reduce the size of the mountain" |
 | 4 | The summit course is harder: smaller ledges and longer gaps (near a running jump's reach), five 1 m pillars to hop, crouch-jumps up 1.75 m, a narrower ice run, a half-metre beam, six-pad hop chains | "increase the difficulty of the course" |
-| 5 | Snowballs roll down the peak at every hunter on it (one every ~6 s from ~24 m above, they grow as they roll; a hit throws you downhill and hurts), and an avalanche (a row of big blocks) every ~50 s above the highest climber | "an avalanche or falling snowballs to make it harder" |
+| 5 | Snowballs come down the peak at every hunter on it (one every ~6 s, lobbed from ~24 m up your fall line onto where you stand, then rolling and growing; keep moving and it misses; a hit throws you downhill and hurts), and an avalanche (a row of big blocks) every ~50 s above the highest climber | "an avalanche or falling snowballs to make it harder" |
 | 6 | Any explosion on the peak's snow (grenade launcher, cluster, plasma) sets off an avalanche there | "trigger avalanches with the grenade launcher, or explosive things" |
 | 7 | Fixed: a bend's join was measured on one side only (now numerically, both faces), and the pitched ramps sat ~2 m further down the course than described | found by the route pilot |
 
