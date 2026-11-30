@@ -183,6 +183,17 @@ The hunt itself gets more physical and the prey smarter. Grind goes up.
 | 4 | The Mountains are always open (no more gate or "The Frozen Peak" lock) but cold: without the Down Jacket (450 c, any outfitter) the chill rises for 25 s, then 8 health a second until you are down; a cooking fire warms you; frost on the screen and a countdown | "always reachable, but without a down jacket you freeze and die" |
 | 5 | Fixed: long, low, rotated mesh brushes (the course's slabs) were exported as solid blocks (`Brush.FromConvexMesh` oriented faces by the bounds' centre) | found while testing the course |
 
+## Phase 6.13: the long route, a harder summit, avalanches (done 2026-12-01, awaiting the owner's play test)
+| # | Change | Owner request |
+|---|---|---|
+| 1 | The surf route to the Mountains is twice as long, 23 ramps down a snowy ravine (surf_boreas's look: glass ramps, long falls): two ravine ramps, four joined glass bends, a switchback, a narrow ramp, The Long Fall (36 m), thin ice and an icicle bend, a side switch, a gap, three glass sweeps, The Last Drop, a 7 m needle and the finish; about 55 s | "take a very long segment, half of Boreas" |
+| 2 | No checkpoints any more: a fall on the route starts you again at the desert rim; on the summit course you slide back down to the foot | "remove the checkpoint system" |
+| 3 | The mountain is smaller: 210 m round at its foot (was 300), 170 m high (was 260), the map 720 m square (was 920) | "reduce the size of the mountain" |
+| 4 | The summit course is harder: smaller ledges and longer gaps (near a running jump's reach), five 1 m pillars to hop, crouch-jumps up 1.75 m, a narrower ice run, a half-metre beam, six-pad hop chains | "increase the difficulty of the course" |
+| 5 | Snowballs roll down the peak at every hunter on it (one every ~6 s from ~24 m above, they grow as they roll; a hit throws you downhill and hurts), and an avalanche (a row of big blocks) every ~50 s above the highest climber | "an avalanche or falling snowballs to make it harder" |
+| 6 | Any explosion on the peak's snow (grenade launcher, cluster, plasma) sets off an avalanche there | "trigger avalanches with the grenade launcher, or explosive things" |
+| 7 | Fixed: a bend's join was measured on one side only (now numerically, both faces), and the pitched ramps sat ~2 m further down the course than described | found by the route pilot |
+
 ## Phase 7: traps and bigger prey
 - Traps: place them to hold difficult prey for an easier kill or catch.
 - Strong prey (wolves, bears...) can break out of traps.

@@ -30,7 +30,7 @@ namespace HowToHunt.Editor
             public Vector3 Start;
             public float Yaw, Length, Width;
             public bool Joined;        // continues the ramp before it (a bend), no gap
-            public bool Checkpoint;    // a checkpoint ledge just before it
+            public bool Glass;         // an ice ramp
             public string Name;
             public Vector3 Dir => new Vector3(Mathf.Sin(Yaw * Mathf.Deg2Rad), 0f, Mathf.Cos(Yaw * Mathf.Deg2Rad));
             /// <summary>Right of the heading, on the ground plane.</summary>
@@ -39,20 +39,33 @@ namespace HowToHunt.Editor
         }
 
         // The course, ramp by ramp: heading, length, width; then how it is reached from the ramp before: gap (along the
-        // last heading), sideways offset (to its right), drop of the ridge; joined = a bend's next piece.
-        private static readonly (string name, float yaw, float length, float width, float gap, float offset, float step, bool joined, bool cp)[] MtnCourse =
+        // last heading), sideways offset (to its right), drop of the ridge; joined = a bend's next piece; glass = an ice
+        // ramp (surf_boreas's glass ramps; it surfs the same, it only looks different).
+        private static readonly (string name, float yaw, float length, float width, float gap, float offset, float step, bool joined, bool glass)[] MtnCourse =
         {
-            ("Start",          180f, 52f, 13f,  0f,   0f,  0f, false, false),
-            ("Offset",         180f, 46f, 11f, 13f,  -8f, 17f, false, false),
-            ("Bend 1",         180f, 24f, 11f, 13f,   7f, 17f, false, false),
-            ("Bend 2",         165f, 24f, 11f,  0f,   0f,  0f, true,  false),
-            ("Bend 3",         150f, 26f, 11f,  0f,   0f,  0f, true,  false),
-            ("CP 1",           150f, 50f, 10f, 14f,   6f, 17f, false, true),
-            ("Transfer",       150f, 46f, 10f,  7f,  -8f, 14f, false, false),
-            ("The Drop",       160f, 60f, 14f, 20f,   4f, 30f, false, false),
-            ("CP 2",           170f, 40f,  9f, 13f,  -6f, 17f, false, true),
-            ("Tight Bend",     180f, 24f,  9f,  0f,   0f,  0f, true,  false),
-            ("Finish",         180f, 48f, 10f, 14f,   6f, 17f, false, false),
+            ("Start",           180f, 60f, 13f,  0f,   0f,  0f, false, false),
+            ("Into the Ravine", 180f, 50f, 11f, 14f,  -9f, 18f, false, false),
+            ("Ravine Run",      180f, 56f, 10f, 13f,   8f, 17f, false, false),
+            ("Glass Bend 1",    180f, 26f, 11f, 13f,  -7f, 17f, false, true),
+            ("Glass Bend 2",    165f, 24f, 11f,  0f,   0f,  0f, true,  true),
+            ("Glass Bend 3",    150f, 24f, 11f,  0f,   0f,  0f, true,  true),
+            ("Glass Bend 4",    140f, 26f, 10f,  0f,   0f,  0f, true,  true),
+            ("Bend Exit",       140f, 44f, 10f, 14f,   7f, 17f, false, false),
+            ("Switchback",      165f, 40f,  9f, 15f, -10f, 19f, false, false),
+            ("Narrow",          180f, 50f,  8f, 13f,   8f, 17f, false, false),
+            ("The Long Fall",   180f, 70f, 14f, 22f,  -4f, 36f, false, false),
+            ("Thin Ice",        190f, 40f,  8f, 14f,   7f, 17f, false, true),
+            ("Icicle Bend 1",   205f, 24f,  8f,  0f,   0f,  0f, true,  true),
+            ("Icicle Bend 2",   220f, 26f,  8f,  0f,   0f,  0f, true,  true),
+            ("Out of the Bend", 220f, 42f,  9f, 14f,  -6f, 18f, false, false),
+            ("Side Switch",     205f, 44f,  9f,  8f,  10f, 15f, false, false),
+            ("Over the Gap",    190f, 46f,  9f, 20f,  -5f, 26f, false, false),
+            ("Glass Sweep 1",   180f, 28f, 10f, 14f,   6f, 17f, false, true),
+            ("Glass Sweep 2",   165f, 24f, 10f,  0f,   0f,  0f, true,  true),
+            ("Glass Sweep 3",   155f, 26f, 10f,  0f,   0f,  0f, true,  true),
+            ("The Last Drop",   170f, 62f, 13f, 20f,  -4f, 32f, false, false),
+            ("Needle",          180f, 44f,  7f, 13f,   7f, 17f, false, false),
+            ("Finish",          180f, 52f, 10f, 14f,  -6f, 17f, false, false),
         };
 
         private static MtnSegment[] _mtnSegments;
@@ -75,7 +88,7 @@ namespace HowToHunt.Editor
                             ? prev.End - prev.Dir * JoinOverlap + Vector3.down * BendDrop(prev, c.yaw, c.width)
                             : prev.End + prev.Dir * c.gap + prev.Right * c.offset + Vector3.down * c.step;
                     }
-                    list[i] = new MtnSegment { Start = start, Yaw = c.yaw, Length = c.length, Width = c.width, Joined = c.joined, Checkpoint = c.cp, Name = c.name };
+                    list[i] = new MtnSegment { Start = start, Yaw = c.yaw, Length = c.length, Width = c.width, Joined = c.joined, Glass = c.glass, Name = c.name };
                 }
                 _mtnSegments = list;
                 return list;
@@ -83,15 +96,32 @@ namespace HowToHunt.Editor
         }
 
         /// <summary>
-        /// How much lower a bend's next ramp starts: rotated, its start cap would stand proud of the previous face on
-        /// the inside of the turn (a wall at full speed) by about half a width x (tan turn x tan pitch + (sec turn - 1)
-        /// x face slope); half again on top of that, plus JoinDrop.
+        /// How much lower a bend's next ramp starts: rotated, the new ramp's surface would stand proud of the previous
+        /// one somewhere across the join (a lip that throws you off at speed), on the inside or the outside of the turn.
+        /// Measured: the most the new surface rises above the old one (extended past its end) over the join, on both faces.
         /// </summary>
         private static float BendDrop(MtnSegment prev, float yaw, float width)
         {
-            float turn = Mathf.Abs(Mathf.DeltaAngle(prev.Yaw, yaw)) * Mathf.Deg2Rad;
-            float half = Mathf.Max(prev.Width, width) * 0.5f, slope = MtnRampHeight / (width * 0.5f);
-            return JoinDrop + 1.5f * half * (Mathf.Tan(turn) * Mathf.Tan(MtnRampPitch * Mathf.Deg2Rad) + (1f / Mathf.Cos(turn) - 1f) * slope);
+            var next = new MtnSegment { Start = prev.End - prev.Dir * JoinOverlap, Yaw = yaw, Width = width, Length = 30f };
+            float worst = 0f, half = prev.Width * 0.5f - 0.01f;
+            for (int a = -16; a <= 16; a++)
+                for (int l = -20; l <= 20; l++)
+                {
+                    Vector3 at = prev.End + prev.Dir * (a * 0.25f) + prev.Right * (half * l / 20f);
+                    float newY = RampSurfaceY(next, at, false), oldY = RampSurfaceY(prev, at, true);
+                    if (float.IsNaN(newY) || float.IsNaN(oldY)) continue; // (a NaN here would spread to the whole map)
+                    worst = Mathf.Max(worst, newY - oldY);
+                }
+            return JoinDrop + worst;
+        }
+
+        /// <summary>The top of a ramp's prism at this spot (NaN outside it; extended = past its far end too).</summary>
+        private static float RampSurfaceY(MtnSegment s, Vector3 at, bool extended)
+        {
+            Vector3 d = at - s.Start;
+            float along = Vector3.Dot(d, s.Dir), lat = Mathf.Abs(Vector3.Dot(d, s.Right)), half = s.Width * 0.5f;
+            if (lat > half || along < 0f || (!extended && along > s.Length * Mathf.Cos(MtnRampPitch * Mathf.Deg2Rad))) return float.NaN;
+            return s.Start.y - along * Mathf.Tan(MtnRampPitch * Mathf.Deg2Rad) - MtnRampHeight * Mathf.Cos(MtnRampPitch * Mathf.Deg2Rad) * lat / half;
         }
 
         private static Vector3 MtnRouteEnd => MtnSegments[MtnSegments.Length - 1].End;
@@ -103,16 +133,6 @@ namespace HowToHunt.Editor
         public static float MountainY => MtnRouteEnd.y - MountainLandingDrop;
 
         public static Vector3 MountainRouteStart => new Vector3(MountainRouteX, DesertY + 0.1f, MountainLedgeZ + 3f);
-
-        /// <summary>A checkpoint ledge beside a ramp's start (on the side away from where riders arrive), and where it respawns you.</summary>
-        public static Vector3 MtnCheckpointLedge(int i)
-        {
-            MtnSegment s = MtnSegments[i];
-            MtnSegment prev = MtnSegments[i - 1];
-            // Riders arrive from the previous ramp's line: put the ledge on the other side of this one.
-            float arriveSide = Vector3.Dot(prev.End - s.Start, s.Right) >= 0f ? 1f : -1f;
-            return s.Start - s.Dir * 4f + s.Right * (-arriveSide * (s.Width * 0.5f + 2.5f)) + Vector3.up * 0.6f;
-        }
 
         private static void BuildMountainRoute(Transform level, Transform zones, Transform signs)
         {
@@ -133,10 +153,11 @@ namespace HowToHunt.Editor
             {
                 MtnSegment s = segs[i];
                 Vector3 mid = (s.Start + s.End) * 0.5f;
-                // The prism's raised end is its local +z: turned to face back up the course.
-                MeshBrush(root, $"Storm Ramp {i + 1} ({s.Name})", GeneratedAssets.SurfPrismMesh, new Vector3(mid.x, mid.y - MtnRampHeight * cos, mid.z),
-                    new Vector3(s.Width, MtnRampHeight, s.Length), s.Yaw + 180f, "SurfRamp", SurfaceFlags.Surf, -MtnRampPitch);
-                if (s.Checkpoint) CheckpointLedge(root, zones, signs, i);
+                // The prism's raised end is its local +z: turned to face back up the course. Pitched about its base, its
+                // ridge would sit height x sin(pitch) further down the course than described: the base goes back that much.
+                Vector3 basePos = new Vector3(mid.x, mid.y - MtnRampHeight * cos, mid.z) - s.Dir * (MtnRampHeight * Mathf.Sin(MtnRampPitch * Mathf.Deg2Rad));
+                MeshBrush(root, $"Storm Ramp {i + 1} ({s.Name})", GeneratedAssets.SurfPrismMesh, basePos,
+                    new Vector3(s.Width, MtnRampHeight, s.Length), s.Yaw + 180f, s.Glass ? "Ice" : "SurfRamp", SurfaceFlags.Surf, -MtnRampPitch);
 
                 // A fall is only a fall once you are below anything you could still land on: under this ramp, below its
                 // lowest base; over the gap after it, below the next ramp's base.
@@ -155,7 +176,7 @@ namespace HowToHunt.Editor
                     wall.layer = BackdropLayer;
                 }
             }
-            // A net far below everything: a fall nobody saw coming still ends at the last checkpoint.
+            // A net far below everything: a fall nobody saw coming still ends back at the start.
             Bounds all = new Bounds(segs[0].Start, Vector3.zero);
             foreach (MtnSegment s in segs) { all.Encapsulate(s.Start); all.Encapsulate(s.End); }
             ZoneAt(zones, "Mountain Fall (canyon floor)", new Vector3(all.center.x, floorY - 5f, all.center.z), new Vector3(all.size.x + 200f, 30f, all.size.z + 40f), ZoneKind.Hazard);
@@ -166,22 +187,6 @@ namespace HowToHunt.Editor
             CliffFace(root, "Desert Cliff South W", DMinX - DBand - 20f, MountainRouteX - MountainTrailHalfWidth - 1f, MountainLedgeZ - 4f, MountainLedgeZ, floorY, DesertY + 18f, "Mesa");
             CliffFace(root, "Desert Cliff South E", MountainRouteX + MountainTrailHalfWidth + 1f, DMaxX + DBand + 20f, MountainLedgeZ - 4f, MountainLedgeZ, floorY, DesertY + 18f, "Mesa");
             CliffFace(root, "Desert Cliff Under Ledge", MountainRouteX - MountainTrailHalfWidth - 1f, MountainRouteX + MountainTrailHalfWidth + 1f, MountainLedgeZ - 4f, MountainLedgeZ, floorY, DesertY - 20f, "MesaDark");
-        }
-
-        /// <summary>
-        /// A checkpoint like surf_boreas's: flying through it saves your place; a fall brings you back onto its ledge,
-        /// beside the next ramp's start, facing down the course (strafe off the ledge onto the ramp).
-        /// </summary>
-        private static void CheckpointLedge(Transform root, Transform zones, Transform signs, int i)
-        {
-            MtnSegment s = MtnSegments[i];
-            Vector3 top = MtnCheckpointLedge(i);
-            Box(root, $"{s.Name} Ledge", top + Vector3.down * 1f, new Vector3(4f, 2f, 4f), "CliffDark", s.Yaw);
-            Visual(root, $"{s.Name} Flag", top + new Vector3(0f, 1.2f, 0f), new Vector3(0.12f, 2.4f, 0.12f), "Wood");
-            Visual(root, $"{s.Name} Flag Cloth", top + new Vector3(0f, 2.1f, 0f) + s.Right * 0.45f, new Vector3(0.05f, 0.5f, 0.8f), "Hazard", s.Yaw + 90f);
-            // The trigger: tall and wide enough to catch every rider flying past, centred on the ledge so a respawn lands on it.
-            ZoneAt(zones, $"Mountain {s.Name}", new Vector3(top.x, top.y + 0.1f + 15f, top.z), new Vector3(2f * (s.Width + 10f), 30f, 2f * (s.Width + 10f)), ZoneKind.Checkpoint, s.Yaw);
-            Sign(signs, s.Name, top + new Vector3(0f, 3.2f, 0f), s.Yaw, 1f);
         }
 
         /// <summary>A hazard box under the stretch from a to b (axis-aligned round it), its top at topY.</summary>

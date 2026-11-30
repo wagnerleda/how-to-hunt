@@ -28,7 +28,7 @@ namespace HowToHunt.Editor
             public float Yaw;
             public StepHow How;     // how you get onto it from the step before
             public float Rise;      // a slab you walk up: how much higher its far end is than Top (Top is its low end)
-            public bool Ice, Checkpoint;
+            public bool Ice;
             public int Stage;
             public string Name;
             public Vector3 Fwd => new Vector3(Mathf.Sin(Yaw * Mathf.Deg2Rad), 0f, Mathf.Cos(Yaw * Mathf.Deg2Rad));
@@ -53,48 +53,43 @@ namespace HowToHunt.Editor
                 Vector3 c = PeakCenter;
                 float footR = CourseFootRadius(theta);
                 Vector3 foot = OnFace(theta, MountainHeight(c.x + Mathf.Sin(theta) * footR, c.z + Mathf.Cos(theta) * footR) + 0.3f);
-                steps.Add(new CourseStep { Top = foot, Size = new Vector3(5f, 1.2f, 5f), Yaw = TangentYaw(theta), How = StepHow.Start, Checkpoint = true, Name = "Foot", Stage = 0 });
+                steps.Add(new CourseStep { Top = foot, Size = new Vector3(5f, 1.2f, 5f), Yaw = TangentYaw(theta), How = StepHow.Start, Name = "Foot", Stage = 0 });
                 float top = foot.y, lastHalf = 2.5f;
                 int stage = 0;
-                while (true)
+                while (stage < MaxStages)
                 {
                     stage++;
-                    if (top + SlabRise > SummitY - 2f) break;
+                    if (!(top + SlabRise <= SummitY - 2f)) break; // (written so a NaN height stops it too)
                     Slab(steps, ref theta, ref top, ref lastHalf, SlabRise, SlabLength, 0f, stage, $"Slab {stage}");
                     // A landing at its top: the slab cuts in toward the peak, the jumps follow the spiral, turn here.
                     Ledge(steps, ref theta, ref top, ref lastHalf, LandingSize, LandingSize, 0.05f, 0f, StepHow.Walk, false, stage, $"Landing {stage}");
 
                     switch ((stage - 1) % 6)
                     {
-                        case 0: // gaps: three ledges, a running jump each, a little higher every time
-                            for (int k = 0; k < 3; k++) Ledge(steps, ref theta, ref top, ref lastHalf, 2.6f, 2.6f, 3f, 0.7f, StepHow.Jump, false, stage, $"Gap {stage}.{k + 1}");
+                        // Harder since 2026-12-01 (owner: "increase the difficulty"): near the reach of a running jump.
+                        case 0: // gaps: three small ledges, a long running jump each, higher every time
+                            for (int k = 0; k < 3; k++) Ledge(steps, ref theta, ref top, ref lastHalf, 2f, 2f, 3.3f, 0.8f, StepHow.Jump, false, stage, $"Gap {stage}.{k + 1}");
                             break;
-                        case 1: // pillars: small tops, shorter gaps
-                            for (int k = 0; k < 4; k++) Ledge(steps, ref theta, ref top, ref lastHalf, 1.4f, 1.4f, 2.4f, 0.4f, StepHow.Jump, false, stage, $"Pillar {stage}.{k + 1}");
+                        case 1: // pillars: one metre tops, too small to stop on: hop from one to the next
+                            for (int k = 0; k < 5; k++) Ledge(steps, ref theta, ref top, ref lastHalf, 1f, 1f, 2.7f, 0.5f, StepHow.Hop, false, stage, $"Pillar {stage}.{k + 1}");
                             break;
-                        case 2: // crouch-jumps: ledges too high for a plain jump
-                            for (int k = 0; k < 2; k++) Ledge(steps, ref theta, ref top, ref lastHalf, 3f, 3f, 1.1f, 1.6f, StepHow.CrouchJump, false, stage, $"Crouch {stage}.{k + 1}");
+                        case 2: // crouch-jumps: just under the highest a crouch-jump reaches
+                            for (int k = 0; k < 3; k++) Ledge(steps, ref theta, ref top, ref lastHalf, 2.4f, 2.4f, 1.2f, 1.75f, StepHow.CrouchJump, false, stage, $"Crouch {stage}.{k + 1}");
                             break;
-                        case 3: // ice: a slippery slab to run across, then a long jump off its end
-                            Ledge(steps, ref theta, ref top, ref lastHalf, 2.6f, 7f, 2.2f, 0.4f, StepHow.Jump, true, stage, $"Ice {stage}");
-                            Ledge(steps, ref theta, ref top, ref lastHalf, 2.6f, 2.6f, 3.2f, 0.3f, StepHow.Jump, false, stage, $"Ice End {stage}");
+                        case 3: // ice: a narrow slippery run, then a long jump off its end
+                            Ledge(steps, ref theta, ref top, ref lastHalf, 2f, 8f, 2.4f, 0.4f, StepHow.Jump, true, stage, $"Ice {stage}");
+                            Ledge(steps, ref theta, ref top, ref lastHalf, 2f, 2f, 3.3f, 0.3f, StepHow.Jump, false, stage, $"Ice End {stage}");
                             break;
-                        case 4: // a narrow beam, then a jump
-                            Ledge(steps, ref theta, ref top, ref lastHalf, 0.7f, 7f, 2f, 0.4f, StepHow.Jump, false, stage, $"Beam {stage}");
-                            Ledge(steps, ref theta, ref top, ref lastHalf, 2.4f, 2.4f, 2.6f, 0.5f, StepHow.Jump, false, stage, $"Beam End {stage}");
+                        case 4: // a half-metre beam, then a jump onto a small ledge
+                            Ledge(steps, ref theta, ref top, ref lastHalf, 0.5f, 9f, 2.2f, 0.4f, StepHow.Jump, false, stage, $"Beam {stage}");
+                            Ledge(steps, ref theta, ref top, ref lastHalf, 1.6f, 1.6f, 3f, 0.5f, StepHow.Jump, false, stage, $"Beam End {stage}");
                             break;
-                        default: // a bunny-hop chain: small pads, keep jumping as you land
-                            for (int k = 0; k < 4; k++) Ledge(steps, ref theta, ref top, ref lastHalf, 1.8f, 1.8f, 2.8f, 0.2f, StepHow.Hop, false, stage, $"Hop {stage}.{k + 1}");
+                        default: // a bunny-hop chain: six small pads, keep jumping as you land
+                            for (int k = 0; k < 6; k++) Ledge(steps, ref theta, ref top, ref lastHalf, 1.4f, 1.4f, 3f, 0.25f, StepHow.Hop, false, stage, $"Hop {stage}.{k + 1}");
                             break;
                     }
-                    // The rest ledge: every third one is a checkpoint.
-                    Ledge(steps, ref theta, ref top, ref lastHalf, 3.6f, 3.6f, 2.4f, 0.5f, StepHow.Jump, false, stage, $"Rest {stage}");
-                    if (stage % 3 == 0)
-                    {
-                        CourseStep rest = steps[steps.Count - 1];
-                        rest.Checkpoint = true;
-                        steps[steps.Count - 1] = rest;
-                    }
+                    // A rest ledge (no checkpoints since 2026-12-01: a fall slides you back to the foot).
+                    Ledge(steps, ref theta, ref top, ref lastHalf, 3f, 3f, 2.8f, 0.6f, StepHow.Jump, false, stage, $"Rest {stage}");
                 }
                 // The last slab up onto the summit's lip.
                 float lipRise = SummitY + 0.3f - top;
@@ -104,7 +99,8 @@ namespace HowToHunt.Editor
             }
         }
 
-        private const float LandingSize = 3.6f;
+        private const float LandingSize = 3f;
+        private const int MaxStages = 200; // a guard: the loop must end even if the heights go wrong
 
         /// <summary>A slab you walk up, from the last step's front edge to a point higher up the spiral.</summary>
         private static void Slab(List<CourseStep> steps, ref float theta, ref float top, ref float lastHalf, float rise, float length, float unused, int stage, string name)
@@ -194,13 +190,12 @@ namespace HowToHunt.Editor
         {
             Transform course = Group(root, "Summit Course");
             List<CourseStep> steps = SummitSteps;
-            Sign(signs, "THE SUMMIT COURSE\n<size=55%>ledges up the face: run, jump, crouch-jump the high ones, hop the pads - every third rest ledge saves your place</size>",
+            Sign(signs, "THE SUMMIT COURSE\n<size=55%>ledges up the face: run, jump, crouch-jump the high ones, hop the pads - no checkpoints: fall and the snow slides you back to the foot</size>",
                 steps[0].Top + new Vector3(0f, 3.4f, 0f) + steps[0].Fwd * -1f, steps[0].Yaw, 1.1f);
-            int checkpoint = 0;
             for (int i = 0; i < steps.Count; i++)
             {
                 CourseStep s = steps[i];
-                string material = s.Ice ? "Ice" : s.Rise > 0f ? "Cliff" : s.Checkpoint ? "Wood" : "CliffDark";
+                string material = s.Ice ? "Ice" : s.Rise > 0f ? "Cliff" : s.Name.StartsWith("Rest", System.StringComparison.Ordinal) ? "Wood" : "CliffDark";
                 if (s.Rise > 0f)
                 {
                     // A slab you walk up: a wedge from its low end (at the last ledge's height) to its high end.
@@ -218,42 +213,9 @@ namespace HowToHunt.Editor
                     float strut = Mathf.Max(0.5f, s.Top.y - s.Size.y - face + 1f);
                     Visual(course, s.Name + " Strut", s.Top + Vector3.down * (s.Size.y + strut * 0.5f), new Vector3(s.Size.x * 0.6f, strut, s.Size.z * 0.6f), "CliffDark", s.Yaw);
                 }
-                if (s.Checkpoint)
-                {
-                    checkpoint++;
-                    ZoneAt(zones, $"Summit Checkpoint {checkpoint}", s.Top + new Vector3(0f, 0.1f + 3f, 0f), new Vector3(s.Size.x, 6f, s.Size.z), ZoneKind.Checkpoint, s.Yaw);
-                    Visual(course, $"Summit Flag {checkpoint}", s.Top + new Vector3(0f, 1.2f, 0f) + s.Fwd * -1f, new Vector3(0.12f, 2.4f, 0.12f), "Wood");
-                    Visual(course, $"Summit Flag Cloth {checkpoint}", s.Top + new Vector3(0f, 2.1f, 0f) + s.Fwd * -0.6f, new Vector3(0.05f, 0.5f, 0.8f), "Hazard", s.Yaw);
-                }
             }
-            // Falls: under each stage, a band just below its ledges (the face is there) sends you back to the last
-            // checkpoint, shallow enough never to reach the turn of the course below it.
-            var byStage = new Dictionary<int, Bounds>();
-            foreach (CourseStep s in steps)
-            {
-                var b = new Bounds(s.Top, new Vector3(s.Size.z + 8f, 0.1f, s.Size.z + 8f));
-                if (s.Rise > 0f) b.Encapsulate(new Bounds(s.Exit, new Vector3(8f, 0.1f, 8f)));
-                if (byStage.TryGetValue(s.Stage, out Bounds have)) { have.Encapsulate(b); byStage[s.Stage] = have; }
-                else byStage[s.Stage] = b;
-            }
-            foreach (KeyValuePair<int, Bounds> kv in byStage)
-            {
-                float low = float.MaxValue;
-                foreach (CourseStep s in steps) if (s.Stage == kv.Key) low = Mathf.Min(low, s.Top.y);
-                float topY = low - 3.5f;
-                // Never over another stage's step below (the band is a box, the course a spiral): stay under its feet.
-                Bounds band = kv.Value;
-                foreach (CourseStep s in steps)
-                {
-                    if (s.Stage == kv.Key || s.Top.y > topY + 2f) continue;
-                    float r = Mathf.Max(s.Size.x, s.Size.z) * 0.5f + 1f;
-                    Vector3 far = s.Rise > 0f ? s.Exit : s.Top;
-                    float minX = Mathf.Min(s.Top.x, far.x) - r, maxX = Mathf.Max(s.Top.x, far.x) + r;
-                    float minZ = Mathf.Min(s.Top.z, far.z) - r, maxZ = Mathf.Max(s.Top.z, far.z) + r;
-                    if (maxX > band.min.x && minX < band.max.x && maxZ > band.min.z && minZ < band.max.z) topY = Mathf.Min(topY, s.Top.y - 2f);
-                }
-                ZoneAt(zones, $"Summit Fall {kv.Key}", new Vector3(kv.Value.center.x, topY - 5f, kv.Value.center.z), new Vector3(kv.Value.size.x, 10f, kv.Value.size.z), ZoneKind.Hazard);
-            }
+            // No checkpoints and no fall zones (2026-12-01, owner: "remove the checkpoint system"): a fall lands on the
+            // steep snow, which glides you all the way back down to the foot.
         }
     }
 }

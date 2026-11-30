@@ -19,8 +19,9 @@ namespace HowToHunt.Editor
     /// </summary>
     public static partial class GrayboxSceneBuilder
     {
-        private const float MHalf = 460f, MCorner = 70f, MBand = 40f, MountainCell = 6f;
-        private const float PeakRadius = 300f, SummitRadius = 42f, PeakHeight = 260f, PeakSteepness = 1.35f;
+        private const float MHalf = 360f, MCorner = 60f, MBand = 40f, MountainCell = 6f;
+        // Smaller since 2026-12-01 (owner: "reduce the size of the mountain"; was 300 m round, 260 m high).
+        private const float PeakRadius = 210f, SummitRadius = 36f, PeakHeight = 170f, PeakSteepness = 1.35f;
         private const float MountainLandingHalfWidth = 16f;
         private const double MountainExpectedSale = 420;
         private const float MountainPriceMultiplier = 3f;
@@ -170,6 +171,8 @@ namespace HowToHunt.Editor
             root.gameObject.AddComponent<Snowfall>().Configure(area, 1400f, new Vector2(4.5f, -2f));
             // The cold: anywhere on the map, the summit included (a down jacket or a fire keeps you alive).
             root.gameObject.AddComponent<ColdArea>().Configure(area);
+            // Snowballs and avalanches come down the peak (2026-12-01; Features/Avalanche).
+            root.gameObject.AddComponent<AvalancheSlope>().Configure(PeakCenter, PeakRadius, SummitY, SummitRadius);
             _terrain = previous;
         }
 

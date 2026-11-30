@@ -11,8 +11,8 @@ prey alive with a net or kill it with a knife or guns, carry it (limited slots),
 attachments, do quests for camp characters, and reach new biomes through movement courses. Three maps so far: the
 **Plains** (start, camp, lab gate), the **Pine Forest** (reached by surfing three ramps; the Old Bear boss) and the
 **Red Desert** (reached by a much harder five-ramp surf route once the bear has fallen; snakes and scorpions with venom)
-and the **Mountains** (always open: an eleven-ramp surf route with checkpoints from the desert's south rim; the cold kills
-without a down jacket; a jump course spirals to the summit).
+and the **Mountains** (always open: a long 23-ramp surf route without checkpoints from the desert's south rim; the cold
+kills without a down jacket; a hard jump course spirals to the summit while snowballs and avalanches roll down).
 The **movement lab** next to the Plains is the test zone (courses, the full Armory, test pads to every map). A sacred **totem** by every camp takes players to any region they have discovered.
 
 ## Where things are
@@ -89,16 +89,26 @@ body that returns a string). That is how most verification here is done (telepor
   `PlayerMotor.HostOwnsSnowshoes`. Items slide on snowy slopes too (`ItemPhysics`).
   Tests: `IceAndRopeTests`. Ropes stay in the sim (and the lab's tests) but the Mountains no longer use them
   (2026-11-30: the summit course replaced them).
-- **Mountain surf route** (`GrayboxSceneBuilder.MountainRoute.cs`, 2026-11-30, after surf_boreas): `MtnCourse` lists the
-  eleven ramps (yaw, length, width, gap/offset/drop, joined bends, checkpoints); `MtnSegments` derives their positions.
-  Bends are joined ramps that start lower by `BendDrop` (a rotated start cap stands proud of the previous face on the
-  inside of the turn). Every ramp and gap has its own fall zone (back to the last checkpoint). `MountainPilot` in
-  `MovementLabTools` rides it (`scripted_mountain_surf`, `ReplayTests.MountainSurf_TheStormRouteCanBeDone`).
+- **Mountain surf route** (`GrayboxSceneBuilder.MountainRoute.cs`, after surf_boreas; 23 ramps since 2026-12-01):
+  `MtnCourse` lists the ramps (yaw, length, width, gap/offset/drop, joined bends, glass = ice-looking); `MtnSegments`
+  derives their positions. Bends are joined ramps that start lower by `BendDrop`, measured numerically over the join on
+  both faces (`RampSurfaceY`; never let it return NaN: the whole map's heights hang off it). The prisms are placed so
+  their real ridge matches the description (pitching about the base moves it ~2 m). No checkpoints: every ramp and gap
+  has a fall zone back to the start ledge. `MountainPilot` rides it in ~55 s (`scripted_mountain_surf`,
+  `ReplayTests.MountainSurf_TheStormRouteCanBeDone`).
 - **Summit course** (`GrayboxSceneBuilder.SummitCourse.cs`): `SummitSteps` spirals up the peak from the north foot:
   per stage a walk-up slab, a landing, then one technique in turn (gaps, pillars, crouch-jumps, an ice run, a beam, a
-  hop chain), a rest ledge, a checkpoint every third stage. Steps sit just off the face (`OnFace`); fall bands under
-  each stage stay below any lower step. `SummitPilot` climbs it (`scripted_summit_course`, about 250 s; it settles at a
-  ledge's back edge, takes a run-up, and corrects in the air by predicting where it lands).
+  hop chain), a rest ledge. Harder since 2026-12-01 (near a running jump's reach; pillars and pads are `StepHow.Hop`:
+  too small to stop on). No checkpoints, no fall zones: a fall lands on the steep snow and glides you to the foot. Steps
+  sit just off the face (`OnFace`). `SummitPilot` climbs it (`scripted_summit_course`, about 140 s; it settles at a
+  ledge's back edge, takes a run-up, hops on from small pads, and corrects in the air by predicting where it lands).
+- **Snowballs and avalanches** (`Features/Avalanche`, 2026-12-01): `Snowballs` (host + every client, like `WorldItems`)
+  rolls `SnowballPhysics` bodies (Sim, deterministic, they grow as they roll) from a spawn broadcast; the host lets one go
+  up the slope above every hunter on the peak every `sv_snowball_interval` s, an avalanche (a row of big blocks, `HostAvalanche`)
+  every `sv_avalanche_interval` s above the highest hunter, and one wherever an explosion goes off on the snow
+  (`PlayerTools.HostExplosion`). Hits (host): knocked downhill (`PlayerMotor.HostKnock`) and hurt. `AvalancheSlope`
+  (Core/World, on the Mountains root) says where the peak is and finds the slope above a point. Cheat: `avalanche`.
+  `SnowballRenderer` draws pooled orbs (`FX/M_Cloud`) and puffs. Tests: `SnowballTests`.
 - **Cold** (`Core/World/ColdArea.cs`, `PlayerHealth.HostColdTick`): inside a `ColdArea` (the whole Mountains map)
   without a `UpgradeEffect.ColdProtection` upgrade (the Down Jacket, 450 c) and away from a cooking fire, the chill
   rises over `sv_cold_freeze_time`, then `sv_cold_damage` per second until you are down; it thaws over
@@ -151,11 +161,11 @@ body that returns a string). That is how most verification here is done (telepor
 | Plains | x -100..100, z 115..315, camp (-30, 0, 135) | start |
 | Pine Forest | x 365..485, z 167..287, y -50, camp (392, -50, 203) | east trail (quest "Beyond the Trees") then three surf ramps |
 | Red Desert | x 380..520, z -341..-201, y -178, camp (410, -178, -231) | forest south trail (Old Bear dead) then five hard surf ramps; lab test pad |
-| Mountains | x 96..1016, z -1790..-870, floor y ~-401, peak centre (556, -1330), summit y ~-141, Storm Camp (516, -401, -930) | desert south trail (always open) then the eleven-ramp Storm route (CP 1, CP 2); lab test pad; the summit by the jump course; the cold kills without a down jacket |
+| Mountains | x 99..819, z -2153..-1433, floor y ~-678, peak centre (459, -1793), summit y ~-508, Storm Camp (419, -678, -1493) | desert south trail (always open) then the 23-ramp route down the ravine (no checkpoints); lab test pad; the summit by the hard jump course, under snowballs and avalanches; the cold kills without a down jacket |
 
 ## Open issues and next steps (as of 2026-11-24)
-- **Not yet played by the owner**: everything in PLAN Phases 6.2b-6.12 (bear, armory, shop, desert, routes, poison,
-  ..., the Storm route, the summit course, the cold). Ask for their play test before building on it. The summit course
+- **Not yet played by the owner**: everything in PLAN Phases 6.2b-6.13 (bear, armory, shop, desert, routes, poison,
+  ..., the long surf route, the hard summit course, the cold, snowballs and avalanches). Ask for their play test before building on it. The summit course
   was tuned with a pilot, not a person: its gaps may need easing (or hardening) after the owner tries it.
 - **Performance (open)**: the owner still feels freezes. ADR 0013's follow-up has the latest `perf_bench` numbers:
   averages fine, 30-40 ms stalls on camera moves with the render thread waiting on the main thread (cause not found

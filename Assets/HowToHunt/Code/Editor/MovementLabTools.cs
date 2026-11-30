@@ -80,7 +80,7 @@ namespace HowToHunt.Editor
 
             // The route down to the Mountains (remade 2026-11-30, surf_boreas-style): proof it can be done.
             _pilotSeg = 0;
-            report.AppendLine(Save("scripted_mountain_surf", world, cfg, ToV(GrayboxSceneBuilder.MountainRouteStart), 180f, 64 * 32, MountainPilot));
+            report.AppendLine(Save("scripted_mountain_surf", world, cfg, ToV(GrayboxSceneBuilder.MountainRouteStart), 180f, 64 * 70, MountainPilot));
 
             // The summit course (2026-11-30): proof every jump can be made.
             _summitStep = 0;
@@ -208,7 +208,8 @@ namespace HowToHunt.Editor
             if (s.OnGround && OnStep(next, p)) { _summitStep++; _summitLanded = tick; _summitCentred = false; cur = next; if (_summitStep + 1 >= steps.Count) return new MoveCmd { Yaw = cur.Yaw }; next = steps[_summitStep + 1]; }
             // Landed on a ledge (not mid hop chain): settle at its back edge first (as seen from the next step), then
             // take the run-up across it and jump.
-            bool chain = next.How == GrayboxSceneBuilder.StepHow.Hop && cur.How == GrayboxSceneBuilder.StepHow.Hop;
+            // Off a hop pad (too small to take a run-up on) you jump again as you land, whatever comes next.
+            bool chain = cur.How == GrayboxSceneBuilder.StepHow.Hop && next.How != GrayboxSceneBuilder.StepHow.Walk;
             if (cur.Rise <= 0f && !chain && !_summitCentred && s.OnGround && next.How != GrayboxSceneBuilder.StepHow.Walk && cur.Size.z <= cur.Size.x + 1f)
             {
                 Vector3 runDir = Flat(next.Top - cur.Top).normalized; // (a long ledge is run-up enough as it is)
