@@ -27,6 +27,8 @@ namespace HowToHunt.Hunting
         [Header("Economy")]
         public double BaseValue = 5;
         public double TrophiesOnKill;
+        [Tooltip("Leaves no carcass when killed (the Yeti's ice guardians shatter): the kill still counts.")]
+        public bool LeavesNothing;
 
         [Header("Food")]
         [Tooltip("Health a hunter gets back eating one raw (owner, 2026-11-29); cooked over a camp fire it gives more (sv_cooked_heal). 0 = not food.")]

@@ -95,8 +95,21 @@ namespace HowToHunt.Sim.Movement
                 wishSpeed *= cfg.HitSlowFactor;
                 s.SlowTime = MathF.Max(0f, s.SlowTime - dt);
             }
+            if (s.ChillTime > 0f)
+            {
+                // Chilled (the Yeti's falling ice, frost underfoot): much slower for a few seconds.
+                wishSpeed *= cfg.ChillSlowFactor;
+                s.ChillTime = MathF.Max(0f, s.ChillTime - dt);
+            }
+            bool frozen = s.FrozenTime > 0f;
+            if (frozen)
+            {
+                // Frozen in ice: no walking and no jumping until it thaws (you still fall if it caught you in the air).
+                wishSpeed = 0f;
+                s.FrozenTime = MathF.Max(0f, s.FrozenTime - dt);
+            }
 
-            bool jumpDown = cmd.Has(MoveButtons.Jump);
+            bool jumpDown = cmd.Has(MoveButtons.Jump) && !frozen;
             bool autoHop = cfg.AutoHop || cmd.Has(MoveButtons.AutoHop);
             bool jumpPressed = jumpDown && (autoHop || !s.JumpHeld);
             s.JumpHeld = jumpDown;
@@ -140,6 +153,7 @@ namespace HowToHunt.Sim.Movement
                     s.Velocity.Z += pull.Z * dt;
                 }
                 s.GroundTime += dt;
+                if (frozen) { s.Velocity.X = 0f; s.Velocity.Z = 0f; } // held fast in the ice, even on a slope or the summit's ice
                 ApplyFriction(ref s.Velocity, cfg, dt, friction);
                 Accelerate(ref s.Velocity, wishDir, wishSpeed, cfg.Accelerate * grip, dt);
                 WalkMove(ref s, ext, cfg, world, dt);

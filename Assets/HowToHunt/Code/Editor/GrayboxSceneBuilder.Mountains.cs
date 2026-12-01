@@ -288,12 +288,148 @@ namespace HowToHunt.Editor
 
             // No wall round the lip (owner, 2026-11-29): you can glide off the top and all the way down.
 
-            // The Yeti (owner, 2026-12-01): always up here, charges whoever climbs up, back five minutes after it falls.
-            // Its ArenaRadius keeps it on the ice; its swipes and slams throw hunters off the top.
-            Spawner(summit, "Yeti", "prey.yeti", new Vector3(c.x, SummitY + 0.3f, c.z), 1, 4f, YetiRespawnSeconds);
+            BuildRiteArena(summit, c, SummitY + 0.06f, inner);
         }
 
         private const float YetiRespawnSeconds = 300f;
+        // The Yeti's rite (owner, 2026-12-01, after a famous boss fight: a pyramid in a ring of pillars).
+        private const int PyramidSteps = 8;
+        private const float PyramidRise = 0.4f, PyramidTopHalf = 1.4f; // steps the Yeti (and you) can walk up
+        private const int RitePillars = 6;
+        private const float PillarRing = 17f, PillarWidth = 2.4f, PillarHeight = 7f; // taller than the Yeti on its pyramid: full shelter behind
+        private const float BrazierOut = 1.2f;
+        private static readonly Color RuneTint = new Color(0.3f, 0.7f, 1f);
+
+        /// <summary>
+        /// The Yeti's arena (owner, 2026-12-01): a stepped stone pyramid in the middle of the summit with glowing runes on
+        /// its risers (wake the Yeti here, take jaw traps here; it perches on top), six rune pillars round it (shelter from
+        /// its blizzard roar), four sacred braziers at the pyramid's corners (lit between phases: heal and warm), and the
+        /// Yeti, its pack and its guardians. The Summit feature runs the fight (RiteArena holds what it needs).
+        /// </summary>
+        private static void BuildRiteArena(Transform summit, Vector3 c, float floor, float radius)
+        {
+            Transform arena = Group(summit, "Rite Arena");
+            var runes = new List<Renderer>();
+            Material glow = AssetDatabase.LoadAssetAtPath<Material>(GeneratedAssets.ResourcesDir + "/FX/M_Fire.mat");
+            float baseHalf = PyramidTopHalf + PyramidSteps * PyramidRise;
+            float top = floor + PyramidSteps * PyramidRise;
+            for (int k = 0; k < PyramidSteps; k++)
+            {
+                float h = baseHalf - k * PyramidRise;
+                float y = floor + k * PyramidRise + PyramidRise * 0.5f;
+                Box(arena, $"Pyramid Step {k}", new Vector3(c.x, y, c.z), new Vector3(2f * h, PyramidRise, 2f * h), "CliffDark");
+                // A rune on each riser, in the middle of each side; the glyphs vary from step to step.
+                float len = 0.5f + 0.35f * ((k * 7) % 3);
+                for (int s = 0; s < 4; s++)
+                {
+                    float yaw = s * 90f;
+                    Vector3 n = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+                    runes.Add(Rune(arena, new Vector3(c.x, y, c.z) + n * (h + 0.012f), new Vector3(len, 0.09f, 0.02f), yaw, glow));
+                }
+            }
+            runes.Add(Rune(arena, new Vector3(c.x, top + 0.01f, c.z), new Vector3(1.8f, 0.02f, 1.8f), 45f, glow)); // the seal on top
+
+            var pillars = new Vector3[RitePillars];
+            for (int i = 0; i < RitePillars; i++)
+            {
+                float a = (i + 0.5f) * Mathf.PI * 2f / RitePillars;
+                var dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                Vector3 p = new Vector3(c.x, floor, c.z) + dir * PillarRing;
+                float yaw = a * Mathf.Rad2Deg;
+                pillars[i] = p;
+                Box(arena, $"Rite Pillar {i}", p + Vector3.up * (PillarHeight * 0.5f), new Vector3(PillarWidth, PillarHeight, PillarWidth), "CliffDark", yaw);
+                Box(arena, $"Rite Pillar {i} Cap", p + Vector3.up * (PillarHeight + 0.25f), new Vector3(PillarWidth + 0.5f, 0.5f, PillarWidth + 0.5f), "Cliff", yaw);
+                // Glyphs up the inner and outer faces.
+                for (int side = -1; side <= 1; side += 2)
+                    for (int g = 0; g < 4; g++)
+                    {
+                        Vector3 face = p + dir * (side * (PillarWidth * 0.5f + 0.012f)) + Vector3.up * (1.6f + g * 1.25f);
+                        float w = g % 2 == 0 ? 0.7f : 0.4f;
+                        runes.Add(Rune(arena, face, new Vector3(w, 0.22f, 0.02f), yaw, glow));
+                    }
+            }
+
+            var fires = new GameObject[4];
+            for (int i = 0; i < 4; i++)
+            {
+                float sx = (i & 1) == 0 ? -1f : 1f, sz = (i & 2) == 0 ? -1f : 1f;
+                Vector3 p = new Vector3(c.x + sx * (baseHalf + BrazierOut), floor, c.z + sz * (baseHalf + BrazierOut));
+                Box(arena, $"Brazier {i}", p + Vector3.up * 0.35f, new Vector3(0.9f, 0.7f, 0.9f), "CliffDark");
+                Visual(arena, $"Brazier {i} Rim", p + Vector3.up * 0.74f, new Vector3(1.1f, 0.08f, 1.1f), "Cliff");
+                fires[i] = SacredFire(arena, p + Vector3.up * 0.8f);
+            }
+
+            // The Yeti (owner, 2026-12-01): always up here, back five minutes after it falls. It spawns on top of its
+            // pyramid (its home: ArenaRadius keeps it on the ice round it) and waits beside it until a hunter wakes it.
+            Vector3 home = new Vector3(c.x, top + 0.3f, c.z);
+            Spawner(arena, "Yeti", "prey.yeti", home, 1, 0.5f, YetiRespawnSeconds);
+            // Its pack and its guardians wait until the rite calls them (summoned slots, placed by the fight).
+            Spawner(arena, "Yeti Pack", "prey.frost_wolf", home, 6, 0.5f, 0f, summoned: true);
+            Spawner(arena, "Yeti Guardians", "prey.ice_guardian", home, 5, 0.5f, 0f, summoned: true);
+
+            arena.gameObject.AddComponent<RiteArena>().Configure(new Vector3(c.x, floor, c.z), floor, top, radius, baseHalf, pillars, fires, runes.ToArray());
+        }
+
+        /// <summary>A glowing glyph (no collision; the fight tints it brighter phase after phase, so not static).</summary>
+        private static Renderer Rune(Transform parent, Vector3 center, Vector3 size, float yaw, Material glow)
+        {
+            GameObject go = Visual(parent, "Rune", center, size, "CliffDark", yaw);
+            GameObjectUtility.SetStaticEditorFlags(go, 0);
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = glow;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return r;
+        }
+
+        /// <summary>
+        /// A sacred brazier's fire (inactive until the fight lights it): pale blue-white cube flames, a cold light, and a
+        /// cooking fire's warmth (a hunter by it is warm; they can even cook on it).
+        /// </summary>
+        private static GameObject SacredFire(Transform parent, Vector3 position)
+        {
+            var go = new GameObject("Sacred Fire");
+            go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            go.AddComponent<CookingFire>().Configure(CookReach);
+            ParticleSystem ps = go.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = ps.main;
+            main.loop = true;
+            main.playOnAwake = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.1f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 1.8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.3f);
+            main.startRotation3D = true;
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.45f, 0.8f, 1f), new Color(0.9f, 0.97f, 1f));
+            main.maxParticles = 80;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            ParticleSystem.EmissionModule emission = ps.emission;
+            emission.rateOverTime = 34f;
+            ParticleSystem.ShapeModule shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 0.38f;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+            ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Mesh;
+            GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            r.mesh = cube.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(cube);
+            r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(GeneratedAssets.ResourcesDir + "/FX/M_Flame.mat");
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var lightGo = new GameObject("Sacred Light", typeof(Light));
+            lightGo.transform.SetParent(go.transform, false);
+            lightGo.transform.localPosition = Vector3.up * 0.8f;
+            Light light = lightGo.GetComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(0.6f, 0.85f, 1f);
+            light.range = 8f;
+            light.intensity = 3f;
+            light.shadows = LightShadows.None;
+            go.SetActive(false);
+            return go;
+        }
 
         // --- trees, rocks, animals ----------------------------------------------------------------------------------
 

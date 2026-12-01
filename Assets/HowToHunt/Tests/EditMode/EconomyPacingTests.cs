@@ -27,7 +27,7 @@ namespace HowToHunt.Tests
             // Mountain gear (snowshoes, the down jacket, the climbing rope) is bought with forest and desert money, not on the Plains.
             var plains = new List<UpgradeDefinition>();
             foreach (UpgradeDefinition u in Loadouts.AllUpgrades)
-                if (u.Effect != UpgradeEffect.Snowshoes && u.Effect != UpgradeEffect.ColdProtection && u.Effect != UpgradeEffect.ClimbingRope) plains.Add(u);
+                if (u.Effect != UpgradeEffect.Snowshoes && u.Effect != UpgradeEffect.ColdProtection && u.Effect != UpgradeEffect.ClimbingRope && u.Effect != UpgradeEffect.YetiFur) plains.Add(u);
             EconomySimulator.Result r = EconomySimulator.Run(prey, Loadouts.AllTools, plains,
                 catchesPerTrip: 12, secondsPerSellTrip: 20f, secondsPerSwing: 0.5f, freeSlots: 1);
 

@@ -53,7 +53,7 @@ namespace HowToHunt.Bosses
                 PreyInstance p = all[i];
                 if (!p.Def.IsBoss) continue;
                 Announce(p);
-                if (!p.Alive || me == null || p.Visual == null || !p.Visual.gameObject.activeSelf) continue;
+                if (!p.Alive || p.Waiting || me == null || p.Visual == null || !p.Visual.gameObject.activeSelf) continue;
                 float d = (p.Visual.transform.position - me.transform.position).sqrMagnitude;
                 if (d < best) { best = d; nearest = p; }
             }
@@ -83,7 +83,8 @@ namespace HowToHunt.Bosses
             if (was == alive) return;
             _wasAlive[p.Id] = alive;
             if (PlayerMotor.Local == null) return;
-            if (alive) HuntFeedback.Message($"{p.Def.BossTitle} smells the bait and wakes in its den!", warning: true);
+            if (alive && p.Spawner.Summoned) HuntFeedback.Message($"{p.Def.BossTitle} smells the bait and wakes in its den!", warning: true);
+            else if (alive) HuntFeedback.Message($"{p.Def.BossTitle} is back.");
             else if (p.Slept) HuntFeedback.Message($"{p.Def.BossTitle} went back to sleep in its den.");
             else HuntFeedback.Message($"{p.Def.BossTitle} has fallen!");
         }

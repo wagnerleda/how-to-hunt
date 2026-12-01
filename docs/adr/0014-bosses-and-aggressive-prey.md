@@ -52,6 +52,15 @@ dodge, work for a whole party over the network, and reward everyone who fought i
   damage, 5.5 m), pounces up to 13 m, enraged below 40 % (wind-ups x0.72, speed x1.1), charges at 7.2 m/s (about a
   sprint: bunny hop to kite it), aggro 30 m, leash 55 m; 650 coins and 35 trophies for every hunter who hurt it.
 
+### Amendment (2026-12-01, owner: the Yeti's fight "like the Keeper of Der Eisendrache, adapted")
+- A boss can be run by a feature instead of only its brain: `PreyInstance.Directed` (the feature moves it: perched,
+  trapped, leaping; `PreyWorld` only records and sends it), `Scripted` (no regen, no going to sleep),
+  `Waiting` (everyone: no boss bar yet), `PreyWorld.HostHitRule` (a multiplier and a health floor for each hit, applied
+  in `PlayerTools.ResolvePrey`: the Yeti's hide, heart and phase gates), `PreyWorld.HostSpawnAt` / `HostDespawn` (adds
+  in summoned slots, brought out where the fight wants them). `Features/Summit` (`YetiRite`) uses them; the pure rules
+  are `Sim/Hunting/RiteRules.cs`. `PreyDefinition.LeavesNothing`: a kill with no carcass (ice guardians).
+- Hunters can be frozen and chilled by the host (`MoveState.FrozenTime` / `ChillTime`, reconciled like `SlowTime`).
+
 ## Consequences
 - New bosses are content: a `PreyDefinition` with `IsBoss` (and its moves), a model, a summoned spawner (count 1)
   in a den, a bait sold at a bait stall, a quest. Other attack shapes (ranged) would be new `PreyStrike` kinds.

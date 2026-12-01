@@ -42,6 +42,8 @@ namespace HowToHunt.Editor
             Save("SnowFox", SnowFox());
             Save("GreyWolf", GreyWolf());
             Save("Yeti", Yeti()); // the summit's boss (2026-12-01)
+            Save("FrostWolf", FrostWolf()); // its pack (2026-12-01)
+            Save("IceGuardian", IceGuardian()); // its guardians
         }
 
         /// <summary>A desert prop mesh (vertex colours, M_Terrain), built by BuildAll: Prop_Saguaro0/1, Prop_Barrel, Prop_DeadBush, Prop_Skull.</summary>
@@ -417,10 +419,15 @@ namespace HowToHunt.Editor
             return b.Mesh("Creature_SnowFox");
         }
 
-        private static Mesh GreyWolf()
+        private static Mesh GreyWolf() => Wolf("Creature_GreyWolf", C(0.5f, 0.5f, 0.52f), C(0.3f, 0.3f, 0.32f), C(0.82f, 0.8f, 0.76f), C(0.95f, 0.75f, 0.25f));
+
+        /// <summary>The Yeti's frost wolves (2026-12-01): the grey wolf's build, pale as snow, with icy blue eyes.</summary>
+        private static Mesh FrostWolf() => Wolf("Creature_FrostWolf", C(0.86f, 0.89f, 0.93f), C(0.62f, 0.68f, 0.78f), C(0.97f, 0.98f, 1f), C(0.35f, 0.85f, 1f));
+
+        private static Mesh Wolf(string name, Color coat, Color dark, Color pale, Color eye)
         {
             var b = new Builder();
-            Color coat = C(0.5f, 0.5f, 0.52f), dark = C(0.3f, 0.3f, 0.32f), pale = C(0.82f, 0.8f, 0.76f), black = C(0.08f, 0.07f, 0.07f), eye = C(0.95f, 0.75f, 0.25f);
+            Color black = C(0.08f, 0.07f, 0.07f);
             b.Block(new Vector3(0f, 0.5f, 0f), new Vector3(0.3f, 0.3f, 0.74f), coat, front: 0.95f);
             b.Block(new Vector3(0f, 0.66f, 0.12f), new Vector3(0.24f, 0.08f, 0.5f), dark);
             b.Block(new Vector3(0f, 0.5f, 0.32f), new Vector3(0.26f, 0.3f, 0.18f), coat);
@@ -436,7 +443,34 @@ namespace HowToHunt.Editor
                 b.Block(new Vector3(s * 0.09f, 0.18f, -0.26f), new Vector3(0.07f, 0.38f, 0.07f), coat);
             }
             b.Block(new Vector3(0f, 0.44f, -0.5f), new Vector3(0.11f, 0.11f, 0.36f), dark, pitch: 25f, front: 1.1f);
-            return b.Mesh("Creature_GreyWolf");
+            return b.Mesh(name);
+        }
+
+        /// <summary>
+        /// The Yeti's ice guardians (2026-12-01): hulking figures of blue ice about 2.5 m tall round a core of dark rock,
+        /// crystal spikes on the shoulders, a small head with glowing eyes, heavy arms to the knees.
+        /// </summary>
+        private static Mesh IceGuardian()
+        {
+            var b = new Builder();
+            Color ice = C(0.62f, 0.82f, 0.95f), deep = C(0.4f, 0.6f, 0.84f), frost = C(0.9f, 0.96f, 1f), rock = C(0.28f, 0.31f, 0.38f), glow = C(0.45f, 0.97f, 1f);
+            b.Block(new Vector3(0f, 0.95f, 0f), new Vector3(0.9f, 0.4f, 0.6f), deep);                                // hips
+            b.Block(new Vector3(0f, 1.55f, 0f), new Vector3(1.15f, 0.9f, 0.78f), ice, top: 1.2f);                   // chest
+            b.Block(new Vector3(0f, 1.5f, 0.38f), new Vector3(0.5f, 0.5f, 0.08f), rock);                             // the dark core in its chest
+            b.Block(new Vector3(0f, 2.05f, -0.04f), new Vector3(1.35f, 0.3f, 0.74f), frost, top: 0.8f);             // shoulders
+            b.Block(new Vector3(0f, 2.33f, 0.08f), new Vector3(0.42f, 0.38f, 0.42f), ice, front: 0.85f);            // head
+            b.Block(new Vector3(0f, 2.36f, 0.3f), new Vector3(0.3f, 0.06f, 0.02f), glow);                           // eyes, one glowing slit
+            for (int s = -1; s <= 1; s += 2)
+            {
+                b.Block(new Vector3(s * 0.28f, 0.42f, 0f), new Vector3(0.4f, 0.86f, 0.44f), deep, top: 1.2f);        // legs
+                b.Block(new Vector3(s * 0.28f, 0.06f, 0.08f), new Vector3(0.46f, 0.12f, 0.6f), rock);               // feet
+                b.Block(new Vector3(s * 0.74f, 1.72f, 0f), new Vector3(0.4f, 0.7f, 0.44f), ice, pitch: 8f);          // upper arms
+                b.Block(new Vector3(s * 0.8f, 1.05f, 0.12f), new Vector3(0.46f, 0.72f, 0.48f), deep, pitch: -8f);    // forearms
+                b.Block(new Vector3(s * 0.82f, 0.6f, 0.2f), new Vector3(0.5f, 0.34f, 0.5f), frost);                 // fists
+                b.Block(new Vector3(s * 0.52f, 2.38f, -0.1f), new Vector3(0.14f, 0.5f, 0.14f), frost, top: 0.2f, pitch: -15f, yaw: s * 20f); // shoulder spikes
+                b.Block(new Vector3(s * 0.32f, 2.3f, -0.26f), new Vector3(0.1f, 0.36f, 0.1f), ice, top: 0.2f, pitch: -30f);
+            }
+            return b.Mesh("Creature_IceGuardian");
         }
         /// <summary>
         /// The Yeti (owner, 2026-12-01: the summit's boss): an upright white ape about 2.9 m tall, broad-shouldered, long

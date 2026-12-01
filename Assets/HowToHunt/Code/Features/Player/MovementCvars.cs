@@ -29,6 +29,7 @@ namespace HowToHunt.Player
         public static readonly FloatCvar SprintStamina = new FloatCvar("sv_sprint_stamina", D.SprintStamina, "Seconds of sprint from fresh (the stamina bar).", Sv, 0.1f, 60f);
         public static readonly FloatCvar StaminaRegen = new FloatCvar("sv_stamina_regen", D.StaminaRegen, "Seconds of sprint recovered per second while not sprinting.", Sv, 0f, 10f);
         public static readonly FloatCvar WaterSpeed = new FloatCvar("sv_water_speed", D.WaterSpeedFactor, "Ground speed while wading, x sv_maxspeed.", Sv, 0.1f, 1f);
+        public static readonly FloatCvar ChillSlow = new FloatCvar("sv_chill_slow", D.ChillSlowFactor, "Speed multiplier while chilled (the Yeti's falling ice, frost underfoot).", Sv, 0.05f, 1f);
         public static readonly FloatCvar ThrowSlow = new FloatCvar("sv_throw_slow", D.HitSlowFactor, "Speed multiplier for a moment after being hit by a thrown item (never a stun).", Sv, 0.1f, 1f);
         public static readonly FloatCvar MaxPush = new FloatCvar("sv_push_max", D.MaxPush, "Strongest gun shove (knockback) a shot may give its shooter, m/s.", Sv, 0f, 25f);
         public static readonly FloatCvar PushInterval = new FloatCvar("sv_push_interval", D.PushInterval, "Seconds between gun shoves a player can get.", Sv, 0f, 2f);
@@ -65,7 +66,7 @@ namespace HowToHunt.Player
 
         public static void Register(ConsoleSystem console)
         {
-            foreach (FloatCvar c in new[] { Gravity, Friction, StopSpeed, Accelerate, AirAccelerate, AirSpeedCap, MaxSpeed, LandGrace, LandGraceFriction, SprintFactor, SprintStamina, StaminaRegen, WaterSpeed, ThrowSlow, LoadSlow, MaxPush, PushInterval, JumpSpeed, MaxVelocity, Standable, StepHeight, IceFriction, IceAccelerate, RopeSpeed, RopeJumpOff, RopeRegrab, GlideFriction, GlideAccelerate, GlideSteep, TetherDrag, TetherBackOff, TetherMinLength, TetherMantle })
+            foreach (FloatCvar c in new[] { Gravity, Friction, StopSpeed, Accelerate, AirAccelerate, AirSpeedCap, MaxSpeed, LandGrace, LandGraceFriction, SprintFactor, SprintStamina, StaminaRegen, WaterSpeed, ThrowSlow, ChillSlow, LoadSlow, MaxPush, PushInterval, JumpSpeed, MaxVelocity, Standable, StepHeight, IceFriction, IceAccelerate, RopeSpeed, RopeJumpOff, RopeRegrab, GlideFriction, GlideAccelerate, GlideSteep, TetherDrag, TetherBackOff, TetherMinLength, TetherMantle })
             {
                 console.Register(c);
                 c.Changed += _ => Apply();
@@ -100,6 +101,7 @@ namespace HowToHunt.Player
             c.StaminaRegen = StaminaRegen;
             c.WaterSpeedFactor = WaterSpeed;
             c.HitSlowFactor = ThrowSlow;
+            c.ChillSlowFactor = ChillSlow;
             c.LoadSlowPerLevel = LoadSlow;
             c.MaxPush = MaxPush;
             c.PushInterval = PushInterval;

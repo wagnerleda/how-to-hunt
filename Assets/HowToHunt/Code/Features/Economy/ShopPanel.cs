@@ -409,6 +409,7 @@ namespace HowToHunt.Economy
                 case UpgradeEffect.Snowshoes: effect = "No sliding on ice or steep snow"; break;
                 case UpgradeEffect.ColdProtection: effect = "Warm in the Mountains: no freezing"; break;
                 case UpgradeEffect.ClimbingRope: effect = "Rope up with a teammate (no slot)"; break;
+                case UpgradeEffect.YetiFur: effect = "Warm in the Mountains, and a white fur cape"; break;
                 default: effect = string.Empty; break;
             }
             return string.IsNullOrEmpty(u.Description) ? effect : $"<b>{effect}</b>. {u.Description}";

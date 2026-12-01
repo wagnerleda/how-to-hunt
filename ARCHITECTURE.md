@@ -20,8 +20,9 @@ HowToHunt.DevTools     feature           DebugOverlay, net_graph
 HowToHunt.UI           feature           Menus (uGUI since ADR 0015: SessionMenu, MenuItem, MenuBackdrop, MenuTheme)
 HowToHunt.Bosses       feature           Boss bar and announcements (bosses are aggressive prey, ADR 0014)
 HowToHunt.Travel       feature           sacred totems: travel between discovered camps
-HowToHunt.Avalanche    feature           the Mountains' snowballs and avalanches (rumble and shake first; shot or blasted, they burst), the Yeti's throws
+HowToHunt.Avalanche    feature           the Mountains' snowballs and avalanches (rumble and shake first; shot or blasted, they burst), thrown ones (the ice guardians' shards)
 HowToHunt.Rope         feature           climbing ropes between two hunters (host pairs; the pull itself is Sim/Movement/Tether)
+HowToHunt.Summit       feature           the Yeti's rite on the summit (phases, jaw traps, ice rain and frost, guardians, sacred fire, storm and music, the fur cape)
 HowToHunt.Editor       editor            generated prefabs, graybox builder, build script, content validator, model import rules
 ```
 

@@ -203,6 +203,31 @@ The hunt itself gets more physical and the prey smarter. Grind goes up.
 | 4 | Climbing ropes: bought once at an outfitter (no slot), Interact on a teammate to rope up; the one above holds a fall only crouched (standing, they are dragged); hanging, push forward to climb; crouched, hold Interact to hoist; lifted over the edge at the end | "hang on to another player so as not to fall, or to climb back up" (owner's choices: bought, no slot, Interact; mix of holding and bracing) |
 | 5 | The Yeti, the Mountains' boss: always on the summit (back 5 min after it falls), charges whoever climbs up, swipes and slams that throw hunters off the top, a leap, snowballs at the ones further off | "the big boss at the end, a Yeti: it hurts and it can push us into the void" (owner's choice: always on the summit) |
 
+## Phase 6.15: the Yeti's rite (done 2026-12-01, awaiting the owner's play test)
+"Make the Yeti's fight like the Keeper boss of Black Ops 3's Der Eisendrache, adapted to our game, without the
+anti-gravity traps and what is BO3's own; ask me lots of questions." The owner's 16 answers (all but two the proposed
+default) are in the table.
+
+| # | Change | Owner's answer |
+|---|---|---|
+| 1 | The arena: the open summit, a stepped stone pyramid in the middle (runes), six rune pillars, four braziers | summit + pillars + an altar |
+| 2 | The fight starts when a hunter wakes the Yeti at the pyramid (shooting it wakes it too) | activate the monolith |
+| 3 | Its hide turns most of a bullet (x0.2); its bared heart takes x4 | resistant, x4 when exposed |
+| 4 | Two phase gates (2/3, 1/3): a 5-8 minute fight | 5 to 8 minutes |
+| 5 | Ice rain (shootable), frost wolves, frost zones, the blizzard roar | all four attacks |
+| 6 | The roar, not behind a pillar: frozen 3 s and 60 damage | frozen + heavy damage |
+| 7 | Melee only: swipes, slam, leap; no more snowball throws | melee only |
+| 8 | A block of ice: slowed and frosted view (5 damage) | slowed + blurred view |
+| 9 | Jaw traps set on the ice; the Yeti held 8 s, heart bared | a trap set on the ground |
+| 10 | Taken free at the pyramid, recharged by kills (wolf 1, guardian 2; 3 needed) | at the monolith, kills recharge |
+| 11 | Ice guardians rise between phases (slow, armoured, shards of ice) | ice guardians |
+| 12 | Their fall lights the sacred fire: full heal and warmth | heal + warmth |
+| 13 | Health and adds scale with the hunters who woke it | scales with the group |
+| 14 | Nobody standing up there: it heals and waits again | everything starts over |
+| 15 | The storm rises, runes glow, war drums and horns, phase announcements | all four |
+| 16 | The Yeti Fur: won the first time, a visible white cape, warm | visible + warm |
+| 17 | Pillars stay; one trap per hunter; it perches on the pyramid during the guardians | solid; one each; on the monolith |
+
 ## Phase 7: traps and bigger prey
 - Traps: place them to hold difficult prey for an easier kill or catch.
 - Strong prey (wolves, bears...) can break out of traps.

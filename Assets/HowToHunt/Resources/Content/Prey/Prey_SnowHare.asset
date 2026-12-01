@@ -31,6 +31,7 @@ MonoBehaviour:
     WeakPoint: 1
   BaseValue: 24
   TrophiesOnKill: 1
+  LeavesNothing: 0
   FoodHealth: 9
   Movement: 1
   WalkSpeed: 1.1

@@ -47,6 +47,8 @@ namespace HowToHunt.Economy
         Ate,
         /// <summary>Cooked a catch over a camp fire (EventContent: the prey, EventCount: how many).</summary>
         Cooked,
+        /// <summary>Won an upgrade (EventContent: the UpgradeDefinition), not bought: the Yeti's fur.</summary>
+        Gifted,
     }
 
     public enum EconomyRefusal : byte { None, NotAtStation, NothingToSell, TooPoor, AlreadyOwned, Locked, Unknown, TooFar, InventoryFull, BossAwake, NoBossHere, NotFood, StillAlive, NotHungry, NoFire, AlreadyCooked }
@@ -150,7 +152,7 @@ namespace HowToHunt.Economy
             // Snowshoes are honoured only for hunters who bought a pair (2026-11-29).
             PlayerMotor.HostOwnsSnowshoes = clientId => Ledger.TryGetValue(clientId, out EconomyProfile s) && OwnsSnowshoes(s);
             // The cold (2026-11-30): a down jacket keeps a hunter warm; so does standing by any camp fire.
-            PlayerHealth.HostWarmlyDressed = clientId => Ledger.TryGetValue(clientId, out EconomyProfile w) && Owns(w, UpgradeEffect.ColdProtection);
+            PlayerHealth.HostWarmlyDressed = clientId => Ledger.TryGetValue(clientId, out EconomyProfile w) && (Owns(w, UpgradeEffect.ColdProtection) || Owns(w, UpgradeEffect.YetiFur));
             PlayerHealth.HostNearFire = point => CookingFire.Near(point, WarmthSlack) != null;
             PlayerTools.HostHasTool = (clientId, tool) =>
                 HuntingCvars.AllTools.Value || (Ledger.TryGetValue(clientId, out EconomyProfile l) && l.Inventory.HasTool(tool));
@@ -270,6 +272,13 @@ namespace HowToHunt.Economy
             if (conn == null) return;
             var item = ItemStack.Prey(e.Prey.Value, e.Captured, e.Quality);
             CatchReward value = p.ValueOf(item, EconomyRules.Default, Scratch);
+            if (!e.Captured && ContentRegistry.Get<PreyDefinition>(e.Prey) is PreyDefinition def && def.LeavesNothing)
+            {
+                // Shattered (an ice guardian): the kill counts, nothing to pick up.
+                p.Kills++;
+                CountQuest(e.ClientId, p, QuestObjective.TakeDown, e.Prey.Value, false, 1);
+                return;
+            }
             if (!e.Captured)
             {
                 p.Kills++;
@@ -770,6 +779,23 @@ namespace HowToHunt.Economy
             NetworkConnection conn = Connection(clientId);
             if (conn != null) Send(conn, p, EconomyEvent.Discovered, content: region.Id.Value);
         }
+
+        /// <summary>
+        /// Host: give this hunter an upgrade they didn't buy (the Yeti's fur, won by beating it; owner, 2026-12-01). Kept
+        /// with their profile like a bought one. False when they already own it (or aren't here).
+        /// </summary>
+        public static bool HostGive(int clientId, UpgradeDefinition u)
+        {
+            if (!IsHost || u == null || !Ledger.TryGetValue(clientId, out EconomyProfile p) || p.Upgrades.Contains(u.Id.Value)) return false;
+            p.Upgrades.Add(u.Id.Value);
+            Loadouts.ForClient(clientId).AddUpgrade(u.Id.Value);
+            NetworkConnection conn = Connection(clientId);
+            if (conn != null) Send(conn, p, EconomyEvent.Gifted, content: u.Id.Value);
+            return true;
+        }
+
+        /// <summary>Host: does this hunter own an upgrade with this effect? (false: unknown hunter.)</summary>
+        public static bool HostOwns(int clientId, UpgradeEffect effect) => Ledger.TryGetValue(clientId, out EconomyProfile p) && Owns(p, effect);
 
         /// <summary>Host cheat: give coins to a client and send them the ledger.</summary>
         public static void HostGrant(int clientId, double coins)

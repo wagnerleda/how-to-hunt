@@ -510,7 +510,30 @@ namespace HowToHunt.Hunting
         /// the owner of the thing deals with what it does (a snowball bursts).
         /// </summary>
         public delegate float ShotBlocker(Vector3 from, Vector3 dir, float length);
-        public static ShotBlocker HostShotBlocker;
+        private static readonly System.Collections.Generic.List<ShotBlocker> ShotBlockers = new System.Collections.Generic.List<ShotBlocker>(4);
+
+        /// <summary>Host: add something bullets can hit on their way (the Avalanche feature's snowballs, the Yeti's falling ice).</summary>
+        public static void AddShotBlocker(ShotBlocker blocker)
+        {
+            if (blocker != null && !ShotBlockers.Contains(blocker)) ShotBlockers.Add(blocker);
+        }
+
+        public static void RemoveShotBlocker(ShotBlocker blocker) => ShotBlockers.Remove(blocker);
+
+        /// <summary>
+        /// The nearest blocker on this path, or -1. Each is asked only about what lies nearer than the last stop (two
+        /// things on one bullet's path in the same tick may both burst: rare, and harmless).
+        /// </summary>
+        private static float Blocked(Vector3 from, Vector3 dir, float length)
+        {
+            float stop = -1f;
+            for (int i = 0; i < ShotBlockers.Count; i++)
+            {
+                float s = ShotBlockers[i](from, dir, stop >= 0f ? stop : length);
+                if (s >= 0f && (stop < 0f || s < stop)) stop = s;
+            }
+            return stop;
+        }
 
         /// <summary>One flight step. False once the bullet hit something or flew its range.</summary>
         private bool StepBullet(ref HostBullet hb, float dt)
@@ -522,11 +545,11 @@ namespace HowToHunt.Hunting
                 ToolResolver.PreyLag = hb.PreyLag;
                 ToolResolver.IgnoreClient = Owner.ClientId;
                 ToolResolver.Target target = ToolResolver.Find(hb.Tool, length, f, d.ToUnity(), hb.Tick);
-                if (HostShotBlocker != null)
+                if (ShotBlockers.Count > 0)
                 {
                     Vector3 dir = d.ToUnity();
                     float reach = target.Kind != ToolResolver.TargetKind.None ? Vector3.Dot(target.Point - f, dir) : length;
-                    float stop = HostShotBlocker(f, dir, reach);
+                    float stop = Blocked(f, dir, reach);
                     if (stop >= 0f)
                     {
                         Vector3 at = f + dir * stop;
@@ -708,7 +731,17 @@ namespace HowToHunt.Hunting
             PreyInstance prey = PreyWorld.Get(target.PreyId);
             if (prey == null || !prey.Alive) return;
             PreyStats ps = prey.Def.Stats;
+            // A feature's say on this prey (the Yeti's rite: its hide, its exposed heart, the phase gates).
+            float floor = 0f;
+            if (PreyWorld.HostHitRule != null) stats.Damage *= PreyWorld.HostHitRule(prey, out floor);
             TakedownResult r = Takedown.Resolve(ps, prey.Health, stats, target.WeakPoint);
+            if (floor > 0f && (r.Outcome == TakedownOutcome.Killed || (r.Outcome == TakedownOutcome.Damaged && r.HealthAfter < floor)))
+            {
+                // Held at the gate: the next phase starts there (the rest of the hit is lost).
+                r.Outcome = TakedownOutcome.Damaged;
+                r.Damage = Mathf.Max(0f, prey.Health - floor);
+                r.HealthAfter = Mathf.Min(prey.Health, floor);
+            }
             switch (r.Outcome)
             {
                 case TakedownOutcome.Damaged:

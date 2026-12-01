@@ -57,6 +57,12 @@ namespace HowToHunt.Hunting
         public float AloneSince = -1f;
         /// <summary>Not alive because it went back to sleep (a boss left alone), not because it was taken down.</summary>
         public bool Slept;
+        /// <summary>Host: a feature runs this one's fight (the Yeti's rite and its adds): no healing back, no going to sleep.</summary>
+        public bool Scripted;
+        /// <summary>Host: a feature moves this one itself (perched, trapped, leaping): its brain doesn't run.</summary>
+        public bool Directed;
+        /// <summary>Everyone: a boss waiting to be woken by a feature (the Yeti by its pyramid): no boss bar yet.</summary>
+        public bool Waiting;
         public readonly PoseHistory History = new PoseHistory();
 
         // Client interpolation buffer (ground prey).
@@ -210,6 +216,13 @@ namespace HowToHunt.Hunting
 
         public static PreyInstance Get(ushort id) => id < Instances.Count ? Instances[id] : null;
 
+        /// <summary>
+        /// Host: a feature's say on a hit on this prey (the Yeti's rite, 2026-12-01). Returns what the damage is multiplied
+        /// by; <c>floor</c> is the health the hit can't take it below (0: none; the next phase of a fight starts there).
+        /// </summary>
+        public delegate float PreyHitRule(PreyInstance prey, out float floor);
+        public static PreyHitRule HostHitRule;
+
         // --- host -------------------------------------------------------------------------------------------
 
         private static void HostSpawnAll()
@@ -247,7 +260,32 @@ namespace HowToHunt.Hunting
             return false;
         }
 
-        private static void HostSpawn(PreyInstance p)
+        /// <summary>
+        /// Host: bring one of a feature's prey out at this spot (the Yeti's wolves and guardians, summoned slots). False when
+        /// it is already out.
+        /// </summary>
+        public static bool HostSpawnAt(PreyInstance p, Vector3 at)
+        {
+            if (!IsHost || p == null || p.Alive || p.IsFlyer) return false;
+            HostSpawn(p, at);
+            return true;
+        }
+
+        /// <summary>Host: a feature sends one of its prey away (no reward, no carcass), until it brings it out again.</summary>
+        public static void HostDespawn(PreyInstance p)
+        {
+            if (!IsHost || p == null || !p.Alive) return;
+            p.Alive = false;
+            p.Slept = true;
+            p.Directed = false;
+            p.Damagers.Clear();
+            p.RespawnAt = 0f;
+            Broadcast(p);
+        }
+
+        private static void HostSpawn(PreyInstance p) => HostSpawn(p, null);
+
+        private static void HostSpawn(PreyInstance p, Vector3? at)
         {
             p.Alive = true;
             p.Slept = false;
@@ -256,7 +294,7 @@ namespace HowToHunt.Hunting
             p.Damagers.Clear();
             p.LastHurtAt = -1000f;
             p.Seed = (uint)Rng.Next(1, int.MaxValue);
-            Vector3 home = p.Spawner.transform.position + PreyInstance.HomeOffset(p.Seed, p.Spawner.Radius);
+            Vector3 home = at ?? p.Spawner.transform.position + PreyInstance.HomeOffset(p.Seed, p.Spawner.Radius);
             if (!p.IsFlyer)
             {
                 p.State = new PreyState
@@ -283,6 +321,7 @@ namespace HowToHunt.Hunting
         {
             p.Slept = false;
             p.Alive = false;
+            p.Directed = false;
             p.RespawnAt = p.Spawner.Summoned ? 0f : Time.time + p.Spawner.RespawnSeconds; // a summoned boss waits for the next bait
             Broadcast(p);
         }
@@ -413,6 +452,12 @@ namespace HowToHunt.Hunting
                     continue;
                 }
                 if (p.IsFlyer) continue;
+                if (p.Directed)
+                {
+                    // A feature moves it (the Yeti perched on its pyramid, caught in a trap): just record and send.
+                    HostRecord(p, tick, snapshot);
+                    continue;
+                }
 
                 PreyBehavior b = p.Def.Behavior;
                 bool aggressive = b.Aggression != PreyAggression.None;
@@ -450,7 +495,7 @@ namespace HowToHunt.Hunting
                     if (strike != PreyStrike.None) HostStrike(p, in b, strike);
                     // Left alone for a while (everyone ran or went down), a fighter licks its wounds back to full; a
                     // boss that heals completely forgets who fought it.
-                    if (p.Def.RegenPerSecond > 0f && p.Health < p.Def.MaxHealth && time - p.LastHurtAt > HuntingCvars.RegenDelay.Value)
+                    if (!p.Scripted && p.Def.RegenPerSecond > 0f && p.Health < p.Def.MaxHealth && time - p.LastHurtAt > HuntingCvars.RegenDelay.Value)
                     {
                         p.Health = Mathf.Min(p.Def.MaxHealth, p.Health + p.Def.RegenPerSecond * dt);
                         p.State.Health = p.Health;
@@ -458,23 +503,25 @@ namespace HowToHunt.Hunting
                     }
                 }
                 else PreyBrain.Step(ref p.State, in b, threat, hasThreat, p.SeesThreat, SimWorld.Current, time, dt);
-                if (p.Spawner.Summoned && HostSleepIfAlone(p, hasThreat, threat, time)) continue;
-                p.History.Record(tick, new EntityPose { Position = p.State.Position, Yaw = p.State.Yaw });
-                p.SetHostRender();
-
-                if (snapshot)
-                {
-                    SendToReady(new PreySnapshotBroadcast
-                    {
-                        Id = p.Id,
-                        Tick = tick,
-                        Position = p.State.Position.ToUnity(),
-                        Yaw = (short)(ushort)(Mathf.Repeat(p.State.Yaw, 360f) / 360f * 65536f),
-                        Ai = (byte)p.State.Ai,
-                        HealthPct = (byte)Mathf.Clamp(Mathf.RoundToInt(p.Health / p.Def.MaxHealth * 255f), 0, 255),
-                    }, Channel.Unreliable);
-                }
+                if (p.Spawner.Summoned && !p.Scripted && HostSleepIfAlone(p, hasThreat, threat, time)) continue;
+                HostRecord(p, tick, snapshot);
             }
+        }
+
+        private static void HostRecord(PreyInstance p, uint tick, bool snapshot)
+        {
+            p.History.Record(tick, new EntityPose { Position = p.State.Position, Yaw = p.State.Yaw });
+            p.SetHostRender();
+            if (!snapshot) return;
+            SendToReady(new PreySnapshotBroadcast
+            {
+                Id = p.Id,
+                Tick = tick,
+                Position = p.State.Position.ToUnity(),
+                Yaw = (short)(ushort)(Mathf.Repeat(p.State.Yaw, 360f) / 360f * 65536f),
+                Ai = (byte)p.State.Ai,
+                HealthPct = (byte)Mathf.Clamp(Mathf.RoundToInt(p.Health / p.Def.MaxHealth * 255f), 0, 255),
+            }, Channel.Unreliable);
         }
 
         private static void Broadcast(PreyInstance p)

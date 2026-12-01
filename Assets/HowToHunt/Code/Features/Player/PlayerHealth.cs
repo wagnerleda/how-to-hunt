@@ -69,6 +69,14 @@ namespace HowToHunt.Player
 
         private static readonly List<PlayerHealth> AllList = new List<PlayerHealth>(8);
         public static IReadOnlyList<PlayerHealth> All => AllList;
+
+        /// <summary>Play mode starts without a domain reload: forget the last session's players (see PlayerMotor.ResetStatics).</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            AllList.Clear();
+            Local = null;
+        }
         public static PlayerHealth Local { get; private set; }
 
         /// <summary>Host: a player went down (by whom: client id, -1 = not a player).</summary>

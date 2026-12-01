@@ -27,6 +27,11 @@ namespace HowToHunt.Hunting
         ColdProtection,
         /// <summary>A climbing rope (owner, 2026-12-01): kept once bought, takes no slot; rope up with a teammate. No tool.</summary>
         ClimbingRope,
+        /// <summary>
+        /// The Yeti's fur (owner, 2026-12-01): never sold, won by beating the Yeti the first time. Worn for good: warm like
+        /// the down jacket, and everyone sees the white fur cape on your back. No tool.
+        /// </summary>
+        YetiFur,
     }
 
     /// <summary>Something to buy at camp. Effects stack in the order bought; the shop explains them.</summary>
@@ -58,7 +63,7 @@ namespace HowToHunt.Hunting
         public override void Validate(List<string> errors)
         {
             base.Validate(errors);
-            if (Tool == null && Effect != UpgradeEffect.InventorySlots && Effect != UpgradeEffect.SummonBoss && Effect != UpgradeEffect.Snowshoes && Effect != UpgradeEffect.ColdProtection && Effect != UpgradeEffect.ClimbingRope) errors.Add("Tool missing.");
+            if (Tool == null && Effect != UpgradeEffect.InventorySlots && Effect != UpgradeEffect.SummonBoss && Effect != UpgradeEffect.Snowshoes && Effect != UpgradeEffect.ColdProtection && Effect != UpgradeEffect.ClimbingRope && Effect != UpgradeEffect.YetiFur) errors.Add("Tool missing.");
             if (Effect == UpgradeEffect.SummonBoss && (Summons == null || !Summons.IsBoss)) errors.Add("A bait must summon a boss.");
             if (CampGunsmith && !SoldByGunsmith) errors.Add("Camp Gunsmith needs Sold By Gunsmith.");
             if (Effect == UpgradeEffect.SummonBoss && SoldByGunsmith) errors.Add("Baits are sold at bait stalls, not the Gunsmith.");

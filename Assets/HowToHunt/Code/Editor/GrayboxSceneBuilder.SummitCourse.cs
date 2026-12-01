@@ -190,7 +190,7 @@ namespace HowToHunt.Editor
         {
             Transform course = Group(root, "Summit Course");
             List<CourseStep> steps = SummitSteps;
-            Sign(signs, "THE SUMMIT COURSE\n<size=55%>ledges up the face - no checkpoints: rope up with a friend (crouch to hold the one who falls) - the Yeti waits at the top</size>",
+            Sign(signs, "THE SUMMIT COURSE\n<size=55%>ledges up the face - no checkpoints: rope up with a friend (crouch to hold the one who falls) - the Yeti waits by its pyramid at the top</size>",
                 steps[0].Top + new Vector3(0f, 3.4f, 0f) + steps[0].Fwd * -1f, steps[0].Yaw, 1.1f);
             for (int i = 0; i < steps.Count; i++)
             {

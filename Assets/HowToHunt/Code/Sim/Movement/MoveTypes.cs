@@ -90,6 +90,10 @@ namespace HowToHunt.Sim.Movement
         public float RopeCooldown;
         /// <summary>Hanging on a partner's rope (Tether): no air steering, forward climbs.</summary>
         public bool Hanging;
+        /// <summary>Seconds left frozen in ice (the Yeti's blizzard roar, a frost zone): no walking, no jumping (set by the host).</summary>
+        public float FrozenTime;
+        /// <summary>Seconds left chilled (hit by falling ice, standing in frost): slower (MoveConfig.ChillSlowFactor; set by the host).</summary>
+        public float ChillTime;
 
         // Derived/feedback fields (not needed to resume simulation).
         /// <summary>Normal of the surface under or against the player (for surf/feel feedback).</summary>
@@ -136,6 +140,8 @@ namespace HowToHunt.Sim.Movement
         public float WaterDrag = 3f;
         /// <summary>Speed multiplier while slowed by a thrown item (MoveState.SlowTime).</summary>
         public float HitSlowFactor = 0.9f;
+        /// <summary>Speed multiplier while chilled (MoveState.ChillTime: the Yeti's falling ice, frost underfoot).</summary>
+        public float ChillSlowFactor = 0.55f;
         /// <summary>Ground speed lost per weapon weight class (MoveCmd.Load), as a fraction.</summary>
         public float LoadSlowPerLevel = 0.06f;
         public float JumpSpeed = 7.67f;           // 301.99 u/s

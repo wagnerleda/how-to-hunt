@@ -68,6 +68,8 @@ namespace HowToHunt.Player
             public float KnockTime;
             public float RopeCooldown;
             public bool Hanging;
+            public float FrozenTime;
+            public float ChillTime;
             public Vector3 CheckpointFeet;
             public float CheckpointYaw;
             private uint _tick;
@@ -89,6 +91,8 @@ namespace HowToHunt.Player
                 KnockTime = s.KnockTime;
                 RopeCooldown = s.RopeCooldown;
                 Hanging = s.Hanging;
+                FrozenTime = s.FrozenTime;
+                ChillTime = s.ChillTime;
                 _tick = 0;
             }
 
@@ -119,6 +123,17 @@ namespace HowToHunt.Player
 
         /// <summary>All spawned players on this machine (for footsteps, HUD, bots).</summary>
         public static System.Collections.Generic.IReadOnlyList<PlayerMotor> All => Spawned;
+
+        /// <summary>
+        /// Play mode starts without a domain reload (Enter Play Mode Options): a player destroyed when the last session
+        /// was left without its network stop stayed in the list, and every prey tick then threw on it (2026-12-01).
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Spawned.Clear();
+            Local = null;
+        }
 
         /// <summary>Distance walked since the last footstep sound (audio bookkeeping).</summary>
         [System.NonSerialized] public float FootstepDistance;
@@ -270,6 +285,8 @@ namespace HowToHunt.Player
             _state.KnockTime = rd.KnockTime;
             _state.RopeCooldown = rd.RopeCooldown;
             _state.Hanging = rd.Hanging;
+            _state.FrozenTime = rd.FrozenTime;
+            _state.ChillTime = rd.ChillTime;
             _checkpointFeet = rd.CheckpointFeet;
             _checkpointYaw = rd.CheckpointYaw;
             transform.position = rd.Position;
@@ -282,6 +299,21 @@ namespace HowToHunt.Player
             _state.SlowTime = Mathf.Max(_state.SlowTime, seconds);
             float k = MovementCvars.Config.HitSlowFactor;
             _state.Velocity = new System.Numerics.Vector3(_state.Velocity.X * k, _state.Velocity.Y, _state.Velocity.Z * k);
+        }
+
+        /// <summary>Host: frozen in ice for this long (the Yeti's blizzard roar, a frost zone): no walking or jumping.</summary>
+        public void HostFreeze(float seconds)
+        {
+            if (!IsServerStarted || seconds <= 0f) return;
+            _state.FrozenTime = Mathf.Max(_state.FrozenTime, seconds);
+            _state.Velocity = new System.Numerics.Vector3(0f, Mathf.Min(0f, _state.Velocity.Y), 0f);
+        }
+
+        /// <summary>Host: chilled for this long (falling ice, frost underfoot): much slower (sv_chill_slow).</summary>
+        public void HostChill(float seconds)
+        {
+            if (!IsServerStarted || seconds <= 0f) return;
+            _state.ChillTime = Mathf.Max(_state.ChillTime, seconds);
         }
 
         /// <summary>Host: thrown by a blast (m/s). Reaches the owner by reconciliation, like HostSlow.</summary>

@@ -373,6 +373,187 @@ namespace HowToHunt.Core
             });
         }
 
+        // --- The Yeti's rite (2026-12-01): war drums, low horns, ice, a trap, wolves ------------------------------------
+
+        /// <summary>
+        /// War drums for the Yeti's fight: a deep drum and a higher one in a two-bar pattern at 96 bpm, with a rattle
+        /// on the off-beats. A seamless five-second loop.
+        /// </summary>
+        public static AudioClip RiteDrums()
+        {
+            const float beat = 0.625f, len = beat * 8f;
+            // (beat, kind) kind 0 = deep drum, 1 = high drum, 2 = rattle
+            float[] at = { 0f, 1.5f, 2f, 3f, 3.5f, 4f, 5.5f, 6f, 6.5f, 7f, 7.5f, 0.5f, 2.5f, 4.5f, 6.75f };
+            int[] kind = { 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 2, 2, 2, 2 };
+            var rng = new System.Random(203);
+            var noise = new float[Rate];
+            for (int i = 0; i < noise.Length; i++) noise[i] = Noise(rng);
+            return MakeLoop("rite_drums", len, t =>
+            {
+                float v = 0f;
+                for (int h = 0; h < at.Length; h++)
+                {
+                    float dt = t - at[h] * beat;
+                    if (dt < 0f) dt += len; // the loop's tail rings into its start
+                    if (dt > 1.2f) continue;
+                    int n = (int)(dt * Rate) % noise.Length;
+                    if (kind[h] == 0)
+                    {
+                        float f = 48f + 34f * Mathf.Exp(-dt * 14f);
+                        v += (Mathf.Sin(2f * Mathf.PI * f * dt) * Mathf.Exp(-dt * 4.2f) + noise[n] * 0.35f * Mathf.Exp(-dt * 40f)) * 1f;
+                    }
+                    else if (kind[h] == 1)
+                    {
+                        float f = 92f + 50f * Mathf.Exp(-dt * 20f);
+                        v += (Mathf.Sin(2f * Mathf.PI * f * dt) * Mathf.Exp(-dt * 7f) + noise[n] * 0.3f * Mathf.Exp(-dt * 50f)) * 0.6f;
+                    }
+                    else v += noise[n] * Mathf.Exp(-dt * 26f) * 0.18f;
+                }
+                return v;
+            });
+        }
+
+        /// <summary>
+        /// Low horns for the Yeti's fight: a brassy drone that sways between two minor chords. A seamless ten-second loop
+        /// (every pitch completes whole cycles in it).
+        /// </summary>
+        public static AudioClip RiteHorns()
+        {
+            const float len = 10f;
+            float[] a = { 73.4f, 110f, 174.6f, 73.6f };   // D minor (a little detuned double of the root)
+            float[] b = { 58.3f, 87.3f, 146.8f, 58.5f };   // B flat
+            float lp = 0f;
+            return MakeLoop("rite_horns", len, t =>
+            {
+                float sway = 0.5f + 0.5f * Mathf.Cos(2f * Mathf.PI * t / len);
+                float breath = 0.8f + 0.2f * Mathf.Sin(2f * Mathf.PI * 0.4f * t);
+                float v = (Brass(a, t) * sway + Brass(b, t) * (1f - sway)) * breath;
+                lp += (v - lp) * 0.08f; // a felt mute: dark, no rasp
+                return lp;
+            });
+        }
+
+        private static float Brass(float[] notes, float t)
+        {
+            float v = 0f;
+            for (int k = 0; k < notes.Length; k++)
+                for (int h = 1; h <= 6; h++)
+                    v += Mathf.Sin(2f * Mathf.PI * notes[k] * h * t) / (h * 1.3f);
+            return v;
+        }
+
+        /// <summary>The Yeti falls: the horns rise to a major chord and ring out (three seconds).</summary>
+        public static AudioClip RiteVictory()
+        {
+            const float len = 3.2f;
+            float[] chord = { 73.4f, 92.5f, 110f, 146.8f, 185f };
+            return Make("rite_victory", len, (t, i) =>
+            {
+                float env = Mathf.Min(1f, t / 0.6f) * Mathf.Pow(1f - t / len, 1.4f);
+                return Brass(chord, t) * env;
+            }, 0.12f);
+        }
+
+        /// <summary>Ice shattering (a falling block landing, or shot in the air): a crunch and glassy tinkles (0.7 s).</summary>
+        public static AudioClip IceShatter()
+        {
+            var rng = new System.Random(311);
+            var band = new BandPass();
+            float[] tink = { 2210f, 3170f, 4380f, 5230f, 6610f };
+            return Make("ice_shatter", 0.7f, (t, i) =>
+            {
+                float crunch = band.Process(Noise(rng), 1800f - 900f * t, 0.9f) * Mathf.Exp(-t * 18f) * 2.2f;
+                float glass = 0f;
+                for (int k = 0; k < tink.Length; k++)
+                    glass += Mathf.Sin(2f * Mathf.PI * tink[k] * t + k) * Mathf.Exp(-t * (7f + k * 2.5f)) * (t > k * 0.03f ? 0.22f : 0f);
+                return crunch + glass;
+            });
+        }
+
+        /// <summary>A block of ice whistling down out of the sky (1.4 s): a falling whine over a rush of air.</summary>
+        public static AudioClip IceFall()
+        {
+            var rng = new System.Random(317);
+            var band = new BandPass();
+            float phase = 0f;
+            const float len = 1.4f;
+            return Make("ice_fall", len, (t, i) =>
+            {
+                float u = t / len;
+                float f = Mathf.Lerp(1400f, 520f, u);
+                phase += 2f * Mathf.PI * f / Rate;
+                float env = Mathf.Min(1f, t * 3f) * (0.3f + 0.7f * u);
+                return (Mathf.Sin(phase) * 0.25f + band.Process(Noise(rng), f * 1.4f, 1.6f) * 1.4f) * env;
+            });
+        }
+
+        /// <summary>A jaw trap snapping shut: a sharp clack and a ringing of steel (0.5 s).</summary>
+        public static AudioClip JawSnap()
+        {
+            var rng = new System.Random(331);
+            float[] ring = { 1130f, 1720f, 2490f, 3310f };
+            return Make("jaw_snap", 0.5f, (t, i) =>
+            {
+                float clack = Noise(rng) * Mathf.Exp(-t * 90f) * 1.4f;
+                float steel = 0f;
+                for (int k = 0; k < ring.Length; k++) steel += Mathf.Sin(2f * Mathf.PI * ring[k] * t) * Mathf.Exp(-t * (9f + 3f * k)) * 0.3f;
+                return clack + steel;
+            });
+        }
+
+        /// <summary>
+        /// The Yeti drawing the storm in before its blizzard roar (4.5 s): wind rising in pitch and strength over a deep
+        /// swelling drone, cut off at the end.
+        /// </summary>
+        public static AudioClip StormCharge()
+        {
+            var rng = new System.Random(347);
+            var band = new BandPass();
+            float phase = 0f;
+            const float len = 4.5f;
+            return Make("storm_charge", len, (t, i) =>
+            {
+                float u = t / len;
+                float swell = u * u;
+                float wind = band.Process(Noise(rng), Mathf.Lerp(220f, 1500f, u), 2.2f) * 2.5f;
+                phase += 2f * Mathf.PI * Mathf.Lerp(42f, 64f, u) / Rate;
+                float drone = Mathf.Sin(phase) + 0.5f * Mathf.Sin(2f * phase);
+                return (wind * (0.3f + swell) + drone * 0.5f * swell) * Mathf.Min(1f, (len - t) * 40f);
+            });
+        }
+
+        /// <summary>A wolf's howl (1.6 s): a breathy tone that rises, holds with a waver and falls away.</summary>
+        public static AudioClip Howl()
+        {
+            var rng = new System.Random(359);
+            var band = new BandPass();
+            float phase = 0f;
+            const float len = 1.6f;
+            return Make("howl", len, (t, i) =>
+            {
+                float u = t / len;
+                float f = (u < 0.25f ? Mathf.Lerp(360f, 610f, u / 0.25f) : Mathf.Lerp(610f, 470f, (u - 0.25f) / 0.75f)) + 9f * Mathf.Sin(2f * Mathf.PI * 5.5f * t);
+                phase += 2f * Mathf.PI * f / Rate;
+                float breath = band.Process(Noise(rng), f * 2f, 3f) * 0.6f;
+                float env = Mathf.Min(1f, t * 5f) * Mathf.Pow(1f - u, 0.6f);
+                return (Mathf.Sin(phase) + 0.25f * Mathf.Sin(2f * phase) + breath) * env;
+            });
+        }
+
+        /// <summary>
+        /// A loop: no fade at the end (the sample function makes the ends meet), normalized like the others.
+        /// </summary>
+        private static AudioClip MakeLoop(string name, float seconds, Func<float, float> sample)
+        {
+            int n = Mathf.RoundToInt(Rate * seconds);
+            var data = new float[n];
+            for (int i = 0; i < n; i++) data[i] = sample(i / (float)Rate);
+            Normalize(data, 0.8f);
+            AudioClip clip = AudioClip.Create(name, n, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
         private static AudioClip Make(string name, float seconds, Func<float, int, float> sample, float lowpass = 1f)
         {
             int n = Mathf.CeilToInt(Rate * seconds);

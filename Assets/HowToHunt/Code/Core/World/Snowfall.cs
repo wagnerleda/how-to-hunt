@@ -19,6 +19,14 @@ namespace HowToHunt.Core
         // would never reach an existing install.
         private const float WindGain = 0.4f;
 
+        /// <summary>
+        /// The storm rising (0 calm .. 1 raging), set by a fight (the Yeti's rite, 2026-12-01: "the storm rises"): more
+        /// snow, a louder wind. It glides; nothing else touches it.
+        /// </summary>
+        public static float Surge { get; set; }
+        private const float SurgeSnow = 2.2f, SurgeWind = 1.6f, SurgeRate = 0.35f;
+        private float _surge;
+
         [Tooltip("Where it snows (the map, with some headroom).")]
         [SerializeField] private Bounds _area;
         [Tooltip("Flakes per second at r_snow 1.")]
@@ -100,13 +108,15 @@ namespace HowToHunt.Core
             bool inside = cam != null && _area.Contains(cam.transform.position);
             float dt = Time.unscaledDeltaTime;
             _strength = Mathf.MoveTowards(_strength, inside ? 1f : 0f, dt * FadeRate);
-            _emission.rateOverTime = _rate * Amount.Value * _strength;
+            _surge = Mathf.MoveTowards(_surge, Mathf.Clamp01(Surge), dt * SurgeRate);
+            _emission.rateOverTime = _rate * Amount.Value * _strength * (1f + SurgeSnow * _surge);
             if (cam != null && _strength > 0f)
             {
                 Vector3 p = cam.transform.position;
                 _snow.transform.position = new Vector3(p.x - _wind.x * 1.5f, p.y + BoxAbove, p.z - _wind.y * 1.5f); // upwind
             }
-            float v = WindVolume.Value * WindGain * _strength;
+            float v = WindVolume.Value * WindGain * _strength * (1f + SurgeWind * _surge);
+            _windSound.pitch = 1f + 0.12f * _surge;
             _windSound.volume = v;
             if (v > 0.001f && !_windSound.isPlaying) _windSound.Play();
             else if (v <= 0.001f && _windSound.isPlaying) _windSound.Stop();

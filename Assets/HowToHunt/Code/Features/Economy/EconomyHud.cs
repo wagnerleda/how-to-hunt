@@ -162,6 +162,14 @@ namespace HowToHunt.Economy
                     if (u.IsBait && u.Summons != null) HuntFeedback.Message($"You set out the {u.DisplayName}. {u.Summons.BossTitle} is coming out of its den!", warning: true);
                     break;
                 }
+                case EconomyEvent.Gifted:
+                {
+                    UpgradeDefinition u = ContentRegistry.Get<UpgradeDefinition>(new Foundation.ContentId(msg.EventContent));
+                    if (u == null) break;
+                    HuntFeedback.Message($"You won the {u.DisplayName}! {u.Description}");
+                    Sfx.Play2D("confirmation_001", 0.55f, 0.8f);
+                    break;
+                }
                 case EconomyEvent.ToolsReturned:
                     HuntFeedback.Message(msg.EventCount == 1 ? "The outfitter hands you a replacement tool." : $"The outfitter hands you {msg.EventCount} replacement tools.");
                     Sfx.Play2D("handleSmallLeather", 0.4f);
@@ -219,6 +227,13 @@ namespace HowToHunt.Economy
             if (cook) wanderer = null;
             // A teammate you look at (the Rope feature: rope up, untie), or the one hanging on your rope (hoist).
             string rope = me != null && !Game.UiHasFocus && item == null && station == null && !cook && TeammatePrompt != null ? TeammatePrompt() : null;
+            // Something of a feature's where you stand (the Summit feature: the Yeti's pyramid, a jaw trap).
+            if (rope == null && me != null && !Game.UiHasFocus && item == null && station == null && !cook && FeaturePrompt != null)
+            {
+                rope = FeaturePrompt();
+                _feature = rope != null;
+            }
+            else _feature = false;
             if (rope != null) wanderer = null;
             int bag = EconomyNet.Local.Inventory.PreyCount;
             if (item != _promptItem || station != _promptStation || bag != _promptBag || wanderer != _promptWanderer || cook != _promptCook || !inHand.Equals(_promptHand) || !ReferenceEquals(rope, _promptRope))
@@ -237,7 +252,8 @@ namespace HowToHunt.Economy
 
             if (!KeyBindings.WasPressedThisFrame(GameAction.Interact)) return;
             if (cook) { EconomyNet.RequestCook(hand); return; }
-            if (rope != null && TeammateInteract != null && TeammateInteract()) return;
+            if (rope != null && _feature && FeatureInteract != null && FeatureInteract()) return;
+            if (rope != null && !_feature && TeammateInteract != null && TeammateInteract()) return;
             if (wanderer != null && UseTotem != null && UseTotem(wanderer)) return;
             if (wanderer != null && TalkToWanderer != null && TalkToWanderer(wanderer)) return;
             if (item == null && station != null && TalkAt != null && TalkAt(station)) return; // the stall's NPC takes it from here
@@ -291,6 +307,13 @@ namespace HowToHunt.Economy
         /// </summary>
         public static System.Func<string> TeammatePrompt;
         public static System.Func<bool> TeammateInteract;
+        /// <summary>
+        /// Set by a feature (the Summit: wake the Yeti, take or set a jaw trap): the prompt where you stand (null: nothing;
+        /// the same string while nothing changes) and acting on it (true: handled). Asked when no teammate prompt shows.
+        /// </summary>
+        public static System.Func<string> FeaturePrompt;
+        public static System.Func<bool> FeatureInteract;
+        private bool _feature;
         /// <summary>Set by the Travel feature: a totem within reach of a point (null: none), its prompt (null: not a totem) and consulting it.</summary>
         public static System.Func<Vector3, Component> NearbyTotem;
         public static System.Func<Component, string> TotemPrompt;

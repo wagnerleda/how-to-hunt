@@ -13,7 +13,7 @@ attachments, do quests for camp characters, and reach new biomes through movemen
 **Red Desert** (reached by a much harder five-ramp surf route once the bear has fallen; snakes and scorpions with venom)
 and the **Mountains** (always open: a long 23-ramp surf route without checkpoints from the desert's south rim; the cold
 kills without a down jacket; a hard jump course spirals to the summit while snowballs and avalanches roll down; the Yeti
-waits on the top; two hunters can rope up).
+waits on the top by its pyramid, and its fight is a rite in phases; two hunters can rope up).
 The **movement lab** next to the Plains is the test zone (courses, the full Armory, test pads to every map). A sacred **totem** by every camp takes players to any region they have discovered.
 
 ## Where things are
@@ -114,13 +114,45 @@ body that returns a string). That is how most verification here is done (telepor
   Since 2026-12-01: an avalanche is announced (`AvalancheWarningBroadcast`, `Snowballs.AvalancheWarned`): a deep rumble
   (`ProceduralSounds.Rumble`, 3D from where it lets go, heard ~400 m) and `PlayerCamera.Shake` (cl_shake, off with
   ui_reduce_motion) by distance, the blocks letting go `sv_avalanche_warning` s later (an explosion's: sooner). A bullet
-  bursts the first snowball or block on its path (`PlayerTools.HostShotBlocker`, set by `Snowballs.HostShot`; it stops
-  the bullet, an explosive round goes off there) and a blast bursts all it reaches. The Yeti, chasing someone, lobs a
-  snowball at the nearest hunter 9-40 m away every `sv_yeti_throw_interval` s.
+  bursts the first snowball or block on its path (`PlayerTools.AddShotBlocker(Snowballs.HostShot)`; it stops the bullet,
+  an explosive round goes off there) and a blast bursts all it reaches. `Snowballs.HostThrow` lobs one at a spot (the
+  ice guardians' shards: half the knock-back, their own damage). The Yeti no longer throws (owner, 2026-12-01: melee only).
 - **The Yeti** (`prey.yeti`, `GeneratedContent.Mountains.cs`, model `CreatureModels.Yeti`): the Mountains' boss, a
-  non-summoned spawner in the summit arena (`BuildSummit`, back 300 s after it falls). The bear's fighting brain (swipe,
-  slam every third strike, pounce, enrage) with big pushes (18 swipe, 22 slam: off the top on the ice) and
-  `PreyDefinition.ArenaRadius` (new: `PreyBrain.Move` keeps it within 29 m of home, so it never runs off the top itself).
+  non-summoned spawner on top of the summit's pyramid (`BuildRiteArena`, back 300 s after it falls). The bear's fighting
+  brain (swipe, slam every third strike, pounce, enrage in its last third) with big pushes (18 swipe, 22 slam: off the
+  top on the ice) and `PreyDefinition.ArenaRadius` (`PreyBrain.Move` keeps it within 29 m of home). 9,000 health.
+- **The Yeti's rite** (`Features/Summit`, owner 2026-12-01: "like the Keeper fight of Der Eisendrache, adapted, without
+  what is Black Ops 3's own"; all 16 design answers in PLAN Phase 6.15). The arena (`Core/World/RiteArena.cs`, built by
+  `GrayboxSceneBuilder.BuildRiteArena`): a stepped stone pyramid (8 steps of 0.4 m: the Yeti and hunters walk up it) with
+  glowing runes, six 7 m rune pillars at 17 m, four sacred braziers (inactive `CookingFire` + blue flames) at its corners.
+  `YetiRite` (host) runs the phases (`RitePhase`, pure rules in `Sim/Hunting/RiteRules.cs`): Dormant (the Yeti
+  `PreyInstance.Directed` beside the pyramid, no boss bar: `PreyInstance.Waiting`) until a hunter on the summit presses
+  Interact at the pyramid (`RiteInteraction` through the new `EconomyHud.FeaturePrompt`) or hurts it; Waking (3 s);
+  Hunt (its brain runs; `PreyInstance.Scripted`: no regen, no sleep). Its hide lets `sv_yeti_hide` of a hit through
+  (`PreyWorld.HostHitRule`, applied in `PlayerTools.ResolvePrey`), divided by 1 + `sv_yeti_per_hunter` per extra hunter
+  who woke it; the hit can't take it below its gate (2/3, then 1/3: `RiteRules.GateHealth`). Jaw traps: one each, taken
+  at the pyramid, set at your feet on the ice, taken back with Interact; its feet within `sv_yeti_trap_radius` →
+  Trapped (`sv_yeti_trap_time` s held, heart bared: `sv_yeti_heart` x damage, a glowing heart), then
+  `sv_yeti_trap_kills` kills (a frost wolf 1, a guardian 2) before that hunter can take another. In Hunt, on timers:
+  ice rain (`RiteHazards`: 3 blocks form above each hunter, fall, shadows grow; shot → burst; a hit chills:
+  `MoveState.ChillTime`, `sv_chill_slow`, frosted view), frost zones (spread under each hunter, erupt after
+  `sv_yeti_frost_telegraph`: frozen `MoveState.FrozenTime` + hurt, then bite), a pack of frost wolves over the edge
+  (`prey.frost_wolf`, summoned slots: `PreyWorld.HostSpawnAt`), and every `sv_yeti_roar_every` s the Roar: it leaps
+  onto the pyramid, draws the storm in for `sv_yeti_roar_charge` s, then freezes and hurts every hunter it can see
+  (`RiteRules.Covered`: a pillar between its chest and yours shelters you). Stuck charging against a pillar while you
+  hide, it leaps at you (landing: a slam). At a gate: Guardians (it perches on top, untouchable; 1 + hunters
+  `prey.ice_guardian` rise at the pillars, `LeavesNothing`, lobbing shards; all down → the braziers burn
+  `sv_yeti_fire_time` s: full heal once, warm), then back down. Nobody standing on the summit for `sv_yeti_reset_after`
+  s → it heals and waits again. Its fall: `BossDefeated` → coins/trophies (2,000 / 100) and, the first time, the
+  `upgrade.yeti_fur` (`UpgradeEffect.YetiFur`, unlisted, `EconomyNet.HostGive`): warm like the jacket, and `FurCapes`
+  dresses wearers with a white cape everyone sees (`FurWearersBroadcast`). `RiteRenderer`: runes by phase, the heart,
+  ice blocks, frost rings and spikes, traps, the storm rising (`Snowfall.Surge`, `RenderDistance.CaseFog`), procedural
+  war drums and horns (`ProceduralSounds.RiteDrums/RiteHorns`, `cl_rite_music`). `RiteHud`: announcements, your trap,
+  the frost on your view. Cheats: `yeti_wake`, `yeti_gate`, `yeti_trap`; `yeti_status`. Tests: `RiteTests`. Checked in
+  Play mode with a scheduled scenario (trap, rain, frost, wolves, sheltered and open roar, guardians, fire, both gates,
+  victory, fur and cape; a reset when the only hunter was thrown off), and with two instances (the editor hosting, an
+  offline copy of the build as the guest, reading `yeti_status` off its log): the guest sees the phases, the host's
+  trap and the bared heart, everyone's ice and frost, the guardians, the reset and the host's fur cape.
 - **Climbing ropes** (`Features/Rope`, `Sim/Movement/Tether.cs`, 2026-12-01): the Climbing Rope upgrade
   (`UpgradeEffect.ClimbingRope`, 350 c, no slot). Look at a teammate within `sv_rope_reach` and press Interact
   (`RopeInteraction` through `EconomyHud.TeammatePrompt`/`TeammateInteract`) to rope up; again to untie (both standing).
@@ -187,11 +219,16 @@ body that returns a string). That is how most verification here is done (telepor
 | Plains | x -100..100, z 115..315, camp (-30, 0, 135) | start |
 | Pine Forest | x 365..485, z 167..287, y -50, camp (392, -50, 203) | east trail (quest "Beyond the Trees") then three surf ramps |
 | Red Desert | x 380..520, z -341..-201, y -178, camp (410, -178, -231) | forest south trail (Old Bear dead) then five hard surf ramps; lab test pad |
-| Mountains | x 99..819, z -2153..-1433, floor y ~-678, peak centre (459, -1793), summit y ~-508, Storm Camp (419, -678, -1493) | desert south trail (always open) then the 23-ramp route down the ravine (no checkpoints); lab test pad; the summit by the hard jump course (rope up with a friend), under snowballs and avalanches; the Yeti on the top; the cold kills without a down jacket |
+| Mountains | x 99..819, z -2153..-1433, floor y ~-678, peak centre (459, -1793), summit y ~-508, Storm Camp (419, -678, -1493) | desert south trail (always open) then the 23-ramp route down the ravine (no checkpoints); lab test pad; the summit by the hard jump course (rope up with a friend), under snowballs and avalanches; the Yeti's rite on the top (pyramid at the peak centre, six pillars at 17 m); the cold kills without a down jacket |
 
 ## Open issues and next steps (as of 2026-11-24)
 - **Not yet played by the owner**: everything in PLAN Phases 6.2b-6.14 (bear, armory, shop, desert, routes, poison,
-  ..., the long surf route, the hard summit course, the cold, snowballs and avalanches, the Yeti, climbing ropes).
+  ..., the long surf route, the hard summit course, the cold, snowballs and avalanches, the Yeti, climbing ropes, the
+  Yeti's rite: its numbers (health, hide, trap time, timers) are a first guess, to tune after the owner's fight).
+- **Editor Play mode without a domain reload** (Enter Play Mode Options): the last session's players stayed in
+  `PlayerMotor.All` / `PlayerHealth.All` when it was left without its network stop, and every prey tick then threw
+  (2026-12-01; hosting failed). Both lists are now cleared at `SubsystemRegistration`; do the same for any new static
+  list of scene objects.
 - **config.cfg holds every archived cvar**, defaults included (`ConsoleSystem.WriteArchive`, despite its old comment):
   a new default never reaches an existing install. To change how a setting sounds or feels for everyone, scale it in
   code (the storm wind's `WindGain`, 2026-12-01) or rename the cvar. Ask for their play test before building on it. The summit course

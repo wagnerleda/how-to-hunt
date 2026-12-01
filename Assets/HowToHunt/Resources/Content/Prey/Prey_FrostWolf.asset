@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2876ba8925b5104082614fae68a5006, type: 3}
+  m_Name: Prey_FrostWolf
+  m_EditorClassIdentifier: HowToHunt.Hunting::HowToHunt.Hunting.PreyDefinition
+  _key: prey.frost_wolf
+  _displayName: Frost Wolf
+  _description: 'The Yeti''s pack: when it howls, pale wolves come over the summit''s edge and go for everyone (10 damage a bite). Each one you kill brings your next jaw trap closer.'
+  Allowed: 2
+  MaxHealth: 45
+  CaptureDifficulty: 99
+  MinKillTier: 2
+  OverkillRatio: 4
+  Hitboxes:
+  - A: {x: 0, y: 0.5, z: -0.34}
+    B: {x: 0, y: 0.52, z: 0.34}
+    Radius: 0.18
+    WeakPoint: 0
+  - A: {x: 0, y: 0.19, z: -0.25}
+    B: {x: 0, y: 0.19, z: 0.25}
+    Radius: 0.09
+    WeakPoint: 0
+  - A: {x: 0, y: 0.64, z: 0.47}
+    B: {x: 0, y: 0.6, z: 0.66}
+    Radius: 0.12
+    WeakPoint: 1
+  BaseValue: 40
+  TrophiesOnKill: 3
+  LeavesNothing: 0
+  FoodHealth: 12
+  Movement: 1
+  WalkSpeed: 1.5
+  FleeSpeed: 8.6
+  FleeRadius: 0
+  SightRange: 0
+  HearingRange: 0
+  Wariness: 1
+  CalmDownSeconds: 6
+  WanderRadius: 18
+  StunSeconds: 0.15
+  StaminaSeconds: 0
+  TiredSpeed: 4
+  HalfExtents: {x: 0.19, y: 0.33, z: 0.46}
+  Aggression: 2
+  AggroRange: 70
+  LeashRadius: 60
+  AttackRange: 1.5
+  AttackWindup: 0.35
+  AttackCooldown: 1.1
+  AttackDamage: 10
+  AttackPush: 5
+  PoisonDamagePerSecond: 0
+  PoisonSeconds: 0
+  ChargeSpeed: 7.6
+  ProvokeSeconds: 30
+  RegenPerSecond: 0
+  SlamEvery: 0
+  SlamRadius: 5
+  SlamWindup: 1
+  SlamDamage: 40
+  SlamPush: 12
+  SlamDodgeHeight: 0.5
+  PounceRange: 0
+  PounceSpeed: 15
+  PounceWindup: 0.55
+  PounceCooldown: 6
+  EnrageBelow: 0
+  EnrageTempo: 0.75
+  EnrageSpeed: 1.1
+  ArenaRadius: 33
+  IsBoss: 0
+  BossTitle: 
+  BossRewardCoins: 0
+  BossRewardTrophies: 0
+  Visual: {fileID: 2693622380957090900, guid: 24ba3c827c7baaa4db7283d83e806195, type: 3}
+  VisualScale: 1
+  Noun: a frost wolf
+  BloodColor: {r: 0.7, g: 0.05, b: 0.08, a: 1}
+  GibColor: {r: 0.88, g: 0.9, b: 0.94, a: 1}
+  GibCount: 8
+  Voice: 2
+  StackSize: 1

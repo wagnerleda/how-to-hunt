@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2876ba8925b5104082614fae68a5006, type: 3}
+  m_Name: Prey_IceGuardian
+  m_EditorClassIdentifier: HowToHunt.Hunting::HowToHunt.Hunting.PreyDefinition
+  _key: prey.ice_guardian
+  _displayName: Ice Guardian
+  _description: 'Rises out of the summit''s ice when the Yeti climbs its pyramid: slow, armoured in ice, it swings hard (22 damage, a slam every third blow) and lobs shards of ice at hunters keeping away (shoot them down). Bring them all down and the sacred fires burn. Shatters: nothing to pick up, but it counts as two kills toward your next jaw trap.'
+  Allowed: 2
+  MaxHealth: 650
+  CaptureDifficulty: 999
+  MinKillTier: 2
+  OverkillRatio: 100
+  Hitboxes:
+  - A: {x: 0, y: 1, z: 0}
+    B: {x: 0, y: 1.95, z: 0.02}
+    Radius: 0.6
+    WeakPoint: 0
+  - A: {x: 0, y: 0.3, z: 0}
+    B: {x: 0, y: 0.8, z: 0}
+    Radius: 0.45
+    WeakPoint: 0
+  - A: {x: 0, y: 2.22, z: 0.08}
+    B: {x: 0, y: 2.42, z: 0.12}
+    Radius: 0.26
+    WeakPoint: 1
+  BaseValue: 60
+  TrophiesOnKill: 8
+  LeavesNothing: 1
+  FoodHealth: 0
+  Movement: 1
+  WalkSpeed: 1.6
+  FleeSpeed: 3
+  FleeRadius: 0
+  SightRange: 0
+  HearingRange: 0
+  Wariness: 1
+  CalmDownSeconds: 6
+  WanderRadius: 18
+  StunSeconds: 0.05
+  StaminaSeconds: 0
+  TiredSpeed: 4
+  HalfExtents: {x: 0.6, y: 1.25, z: 0.5}
+  Aggression: 2
+  AggroRange: 70
+  LeashRadius: 60
+  AttackRange: 2.6
+  AttackWindup: 0.85
+  AttackCooldown: 1.4
+  AttackDamage: 22
+  AttackPush: 12
+  PoisonDamagePerSecond: 0
+  PoisonSeconds: 0
+  ChargeSpeed: 3.8
+  ProvokeSeconds: 30
+  RegenPerSecond: 0
+  SlamEvery: 3
+  SlamRadius: 5
+  SlamWindup: 1.1
+  SlamDamage: 25
+  SlamPush: 13
+  SlamDodgeHeight: 0.5
+  PounceRange: 0
+  PounceSpeed: 15
+  PounceWindup: 0.55
+  PounceCooldown: 6
+  EnrageBelow: 0
+  EnrageTempo: 0.75
+  EnrageSpeed: 1.1
+  ArenaRadius: 33
+  IsBoss: 0
+  BossTitle: 
+  BossRewardCoins: 0
+  BossRewardTrophies: 0
+  Visual: {fileID: 8365326369325469406, guid: 28a7e0b9f84ca544391152fc9f087e76, type: 3}
+  VisualScale: 1
+  Noun: an ice guardian
+  BloodColor: {r: 0.62, g: 0.86, b: 1, a: 1}
+  GibColor: {r: 0.7, g: 0.88, b: 1, a: 1}
+  GibCount: 16
+  Voice: 2
+  StackSize: 1

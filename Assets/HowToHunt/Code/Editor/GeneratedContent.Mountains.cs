@@ -217,12 +217,14 @@ namespace HowToHunt.Editor
             });
 
             // The Mountains' boss (owner, 2026-12-01): the Yeti, always on the summit, back a few minutes after it falls.
-            // It hurts, and above all it throws you: swipes and slams on the ice send hunters off the top.
+            // It hurts, and above all it throws you: swipes and slams on the ice send hunters off the top. Its fight is a
+            // rite in phases (Features/Summit, after a famous boss fight): woken at its pyramid, its hide turns most of a
+            // bullet until a jaw trap bares its heart; ice guardians at two thirds and one third; a blizzard roar.
             Asset<PreyDefinition>("Prey/Prey_Yeti", "prey.yeti", "Yeti",
-                "The summit's boss, always waiting in the ice arena on the top: it charges whoever climbs up. 30-damage swipes that throw you across the ice, a ground slam every third strike (35 damage, everyone near is hurled outward: off the top if you are near the lip), a leap at hunters who keep their distance, snowballs at the ones further off. 3,500 health; enraged below 40 %. Regains health if everyone leaves. Back five minutes after it falls. Every hunter who hurts it shares the reward.", p =>
+                "The summit's boss. It waits by the old pyramid on the top until a hunter wakes it there. Its hide turns most of a bullet: lure it onto a jaw trap (take one at the pyramid) and its heart is bared. It swipes (30 damage, thrown across the ice), slams every third strike, leaps at hunters who hide, rains ice, spreads frost under your feet and calls frost wolves; now and then it climbs its pyramid for a blizzard roar: be behind a pillar. At two thirds and one third of its health its ice guardians rise. 9,000 health (more for each hunter who wakes it); enraged in its last third. If nobody is left standing up there, it heals and waits again. Back five minutes after it falls; the first time, every hunter who fought it wins its fur.", p =>
             {
                 p.Allowed = TakedownMethods.Kill;
-                p.MaxHealth = 3500f;
+                p.MaxHealth = 9000f;
                 p.CaptureDifficulty = 999f;
                 p.MinKillTier = 2;
                 p.OverkillRatio = 100f;  // nothing ruins it
@@ -265,14 +267,14 @@ namespace HowToHunt.Editor
                 p.PounceSpeed = 17f;
                 p.PounceWindup = 0.55f;
                 p.PounceCooldown = 5f;
-                p.EnrageBelow = 0.4f;
+                p.EnrageBelow = 0.34f;   // its last third (the rite's second gate is at one third)
                 p.EnrageTempo = 0.7f;
                 p.EnrageSpeed = 1.15f;
-                p.WanderRadius = 6f;     // paces the middle of the arena until someone comes up
+                p.WanderRadius = 6f;
                 p.IsBoss = true;
                 p.BossTitle = "The Yeti of the Summit";
-                p.BossRewardCoins = 1200;
-                p.BossRewardTrophies = 60;
+                p.BossRewardCoins = 2000; // a five-to-eight-minute fight now (it was 1,200 for the plain one)
+                p.BossRewardTrophies = 100;
                 p.Visual = AssetDatabase.LoadAssetAtPath<GameObject>(CreatureModels.PrefabPath("Yeti"));
                 p.VisualScale = 1f;
                 p.Noun = "the Yeti";
@@ -281,6 +283,109 @@ namespace HowToHunt.Editor
                 p.GibCount = 18;
                 p.StackSize = 1;
                 p.Voice = PreyVoice.Roar;
+            });
+
+            // The Yeti's pack (owner, 2026-12-01: the skeletons of the fight it is modelled on): pale wolves that come over
+            // the summit's edge when it howls. Each kill brings the killer's next jaw trap closer.
+            Asset<PreyDefinition>("Prey/Prey_FrostWolf", "prey.frost_wolf", "Frost Wolf",
+                "The Yeti's pack: when it howls, pale wolves come over the summit's edge and go for everyone (10 damage a bite). Each one you kill brings your next jaw trap closer.", p =>
+            {
+                p.Allowed = TakedownMethods.Kill;
+                p.MaxHealth = 45f;
+                p.CaptureDifficulty = 99f;
+                p.MinKillTier = 2;
+                p.OverkillRatio = 4f;
+                p.Hitboxes = new List<HitboxShape>
+                {
+                    new HitboxShape { A = new Vector3(0f, 0.5f, -0.34f), B = new Vector3(0f, 0.52f, 0.34f), Radius = 0.18f },
+                    new HitboxShape { A = new Vector3(0f, 0.19f, -0.25f), B = new Vector3(0f, 0.19f, 0.25f), Radius = 0.09f },
+                    new HitboxShape { A = new Vector3(0f, 0.64f, 0.47f), B = new Vector3(0f, 0.6f, 0.66f), Radius = 0.12f, WeakPoint = true },
+                };
+                p.BaseValue = 40;
+                p.TrophiesOnKill = 3;
+                p.Movement = PreyMovement.Ground;
+                p.WalkSpeed = 1.5f;
+                p.FleeSpeed = 8.6f;
+                p.FleeRadius = 0f;
+                p.SightRange = 0f;
+                p.HearingRange = 0f;
+                p.CalmDownSeconds = 6f;
+                p.StunSeconds = 0.15f;
+                p.HalfExtents = new Vector3(0.19f, 0.33f, 0.46f);
+                p.Aggression = PreyAggression.Always;
+                p.AggroRange = 70f;     // the whole summit
+                p.ProvokeSeconds = 30f;
+                p.LeashRadius = 60f;
+                p.ArenaRadius = 33f;    // stays on the top
+                p.AttackRange = 1.5f;
+                p.AttackWindup = 0.35f;
+                p.AttackCooldown = 1.1f;
+                p.AttackDamage = 10f;
+                p.AttackPush = 5f;
+                p.ChargeSpeed = 7.6f;   // a run (6.35) plus a little: bunny hop or turn and fight
+                p.Visual = AssetDatabase.LoadAssetAtPath<GameObject>(CreatureModels.PrefabPath("FrostWolf"));
+                p.VisualScale = 1f;
+                p.Noun = "a frost wolf";
+                p.BloodColor = new Color(0.7f, 0.05f, 0.08f);
+                p.GibColor = new Color(0.88f, 0.9f, 0.94f);
+                p.GibCount = 8;
+                p.StackSize = 1;
+                p.Voice = PreyVoice.Grunt;
+            });
+
+            // The Yeti's guardians (owner, 2026-12-01: its armoured soldiers between phases): they rise out of the ice while
+            // it perches on its pyramid. Slow, hard to bring down, they swing hard and lob shards of ice; they shatter.
+            Asset<PreyDefinition>("Prey/Prey_IceGuardian", "prey.ice_guardian", "Ice Guardian",
+                "Rises out of the summit's ice when the Yeti climbs its pyramid: slow, armoured in ice, it swings hard (22 damage, a slam every third blow) and lobs shards of ice at hunters keeping away (shoot them down). Bring them all down and the sacred fires burn. Shatters: nothing to pick up, but it counts as two kills toward your next jaw trap.", p =>
+            {
+                p.Allowed = TakedownMethods.Kill;
+                p.MaxHealth = 650f;
+                p.CaptureDifficulty = 999f;
+                p.MinKillTier = 2;
+                p.OverkillRatio = 100f;
+                p.LeavesNothing = true;
+                p.Hitboxes = new List<HitboxShape>
+                {
+                    new HitboxShape { A = new Vector3(0f, 1.0f, 0f), B = new Vector3(0f, 1.95f, 0.02f), Radius = 0.6f },  // body
+                    new HitboxShape { A = new Vector3(0f, 0.3f, 0f), B = new Vector3(0f, 0.8f, 0f), Radius = 0.45f },     // legs
+                    new HitboxShape { A = new Vector3(0f, 2.22f, 0.08f), B = new Vector3(0f, 2.42f, 0.12f), Radius = 0.26f, WeakPoint = true },
+                };
+                p.BaseValue = 60;
+                p.TrophiesOnKill = 8;
+                p.Movement = PreyMovement.Ground;
+                p.WalkSpeed = 1.6f;
+                p.FleeSpeed = 3f;
+                p.FleeRadius = 0f;
+                p.SightRange = 0f;
+                p.HearingRange = 0f;
+                p.CalmDownSeconds = 6f;
+                p.StunSeconds = 0.05f;
+                p.HalfExtents = new Vector3(0.6f, 1.25f, 0.5f);
+                p.Aggression = PreyAggression.Always;
+                p.AggroRange = 70f;
+                p.ProvokeSeconds = 30f;
+                p.LeashRadius = 60f;
+                p.ArenaRadius = 33f;
+                p.AttackRange = 2.6f;
+                p.AttackWindup = 0.85f;  // a big, slow wind-up: step back
+                p.AttackCooldown = 1.4f;
+                p.AttackDamage = 22f;
+                p.AttackPush = 12f;
+                p.ChargeSpeed = 3.8f;    // walks you down; you can always get away
+                p.SlamEvery = 3;
+                p.SlamRadius = 5f;
+                p.SlamWindup = 1.1f;
+                p.SlamDamage = 25f;
+                p.SlamPush = 13f;
+                p.SlamDodgeHeight = 0.5f;
+                p.Visual = AssetDatabase.LoadAssetAtPath<GameObject>(CreatureModels.PrefabPath("IceGuardian"));
+                p.VisualScale = 1f;
+                p.Noun = "an ice guardian";
+                p.BloodColor = new Color(0.62f, 0.86f, 1f);
+                p.GibColor = new Color(0.7f, 0.88f, 1f);
+                p.GibCount = 16;
+                p.StackSize = 1;
+                p.Voice = PreyVoice.Grunt;
             });
         }
 
@@ -330,16 +435,31 @@ namespace HowToHunt.Editor
                 u.SoldByGunsmith = false;
             });
 
+            // The Yeti's fur (owner, 2026-12-01: "visible and warm"): never sold, won by every hunter who fought the Yeti the
+            // first time it falls to them (Features/Summit). Warm like the down jacket; everyone sees the white cape.
+            Asset<UpgradeDefinition>("Upgrades/Upgrade_YetiFur", "upgrade.yeti_fur", "Yeti Fur",
+                "Won by bringing the Yeti down: as warm as any down jacket, and everyone can see you did it.", u =>
+            {
+                u.Tool = null;
+                u.Effect = UpgradeEffect.YetiFur;
+                u.Value = 0f;
+                u.CostCoins = 0;
+                u.SortOrder = 400;
+                u.Requires = null;
+                u.Unlisted = true;
+                u.SoldByGunsmith = false;
+            });
+
             NpcDefinition inga = Npc("mountain_trader", "Inga", "Mountain Trader", "Keeps the trading post at Storm Camp, at the foot of the peak. Pays three times the Plains price: almost nobody comes up here.", CampStationKind.Sell,
                 "You came down that slide in this weather? Sit, warm up.",
                 "Furs sell well up here. Bring white ones.",
                 "Stay near the fire when the wind howls. That's the wolves.");
-            inga.Idle = "Something big and white lives on the top. The ones it threw off came down faster than they went up.";
+            inga.Idle = "Something big and white lives on the top. They say whoever brings it down wears its fur, and never feels the cold again.";
             Voice(inga, 1.05f, "[shout] Mountain prices! Three times the Plains!", "Keep your hands warm.", "[think] Storm's getting worse...");
             NpcDefinition pema = NpcAbout("climber", "Pema", "Climber", "Has climbed the peak more times than anyone. Sits by the fire at Storm Camp, mending gloves.", NpcActivity.Whittle,
                 "Go up roped to a friend. When one falls, the other crouches and holds.",
                 "Hanging? Push on and climb the rope, or let your partner hoist you.",
-                "The top is ice, mostly. Find the dark rock if you want to stand still. And watch for the Yeti.");
+                "The Yeti waits by the old pyramid on top. Wake it there, take a jaw trap from the pyramid and get it to step in: only then does its heart show. When it climbs the pyramid and the storm howls, get behind a pillar.");
             pema.Idle = "Stand up while your partner hangs off the rope and you both go down. Crouch!";
             Voice(pema, 0.95f, "[think] Another knot to tie...", "Wind's from the north again.", "[whisper] Something big lives up there.");
 
