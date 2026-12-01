@@ -22,11 +22,12 @@ namespace HowToHunt.Sim.Movement
     /// up"). Applied to each player after their move, against where the partner is:
     /// <list type="bullet">
     /// <item>Slack rope: nothing.</item>
-    /// <item>Taut, you in the air below your partner: you hang (pulled back onto the rope's length, no air steering);
-    /// once the rope is taken all the way in, you are lifted over the edge.</item>
-    /// <item>Taut, you on the ground with your partner hanging below: crouched, you hold them (and may back off slowly,
-    /// hoisting them); standing, you are dragged toward the edge.</item>
-    /// <item>Otherwise (both in the air, or both on the ground): a leash, each pulled back half the way.</item>
+    /// <item>Taut, you below your partner (in the air, or gliding down the snow under the ledge): you are held (pulled
+    /// back onto the rope's length; in the air, no steering); once the rope is taken all the way in, you are lifted over
+    /// the edge.</item>
+    /// <item>Taut, you on the ground with your partner below: crouched, you hold them (and may back off slowly, hoisting
+    /// them); standing, you are dragged toward the edge.</item>
+    /// <item>Otherwise (level with each other): a leash, each pulled back half the way.</item>
     /// </list>
     /// Deterministic and collision-aware (the pull is a hull trace), so prediction and the host agree up to where each
     /// thinks the partner is.
@@ -40,10 +41,19 @@ namespace HowToHunt.Sim.Movement
         private const float TautSlack = 0.05f;
         private const int PullBumps = 3;
         private const float MinPullForSpeed = 0.01f; // a pull smaller than this tells nothing about its direction
+        // Hauled up but caught under the ledge (further than the rope by this much): set down beside the partner, this
+        // far from their hull, this much above their feet, with ground within BesideGround below.
+        private const float StuckSlack = 0.6f, BesideGap = 0.1f, BesideLift = 0.05f, BesideGround = 0.6f;
 
-        /// <summary>Is this player hanging off the rope (in the air, below the partner, rope taut)?</summary>
-        public static bool IsHanging(in MoveState s, in TetherLink t, MoveConfig cfg)
-            => t.Active && !s.OnGround && Below(in s, in t, cfg) && Vector3.Distance(s.Position, t.Partner) >= t.Length - TautSlack;
+        /// <summary>Below the partner on the rope (feet lower than theirs), taut or not.</summary>
+        public static bool IsBelow(in MoveState s, in TetherLink t, MoveConfig cfg) => t.Active && Below(in s, in t, cfg);
+
+        /// <summary>Held by the rope: below the partner with the rope taut (in the air, or on the snow under the ledge).</summary>
+        public static bool IsHeld(in MoveState s, in TetherLink t, MoveConfig cfg)
+            => IsBelow(in s, in t, cfg) && Vector3.Distance(s.Position, t.Partner) >= t.Length - TautSlack;
+
+        /// <summary>Hanging off the rope: held, in the air.</summary>
+        public static bool IsHanging(in MoveState s, in TetherLink t, MoveConfig cfg) => !s.OnGround && IsHeld(in s, in t, cfg);
 
         /// <summary>My feet lower than my partner's (a crouched partner's centre is lower, their feet are not).</summary>
         private static bool Below(in MoveState s, in TetherLink t, MoveConfig cfg)
@@ -76,10 +86,10 @@ namespace HowToHunt.Sim.Movement
                 return;
             }
             float stretch = dist - t.Length;
-            bool partnerHangs = !t.PartnerOnGround && PartnerFeet(in t, cfg) < s.Position.Y - cfg.Hull(s.Ducked).Y - BelowMargin;
-            if (s.OnGround && partnerHangs)
+            bool partnerBelow = PartnerFeet(in t, cfg) < s.Position.Y - cfg.Hull(s.Ducked).Y - BelowMargin;
+            if (s.OnGround && partnerBelow)
             {
-                // Taking a hanging partner's weight (their own constraint keeps them on the rope).
+                // Taking the weight of a partner below you, hanging or sliding (their own constraint keeps them on the rope).
                 Vector3 toward = FlatDir(-n);
                 Vector3 flatVel = new Vector3(s.Velocity.X, 0f, s.Velocity.Z);
                 if (s.Ducked)
@@ -96,9 +106,9 @@ namespace HowToHunt.Sim.Movement
                 }
                 return;
             }
-            // Pulled back onto the rope: all the way when the partner stands (hanging, or jumping off); half each when
-            // both are in the air (falling together) or both on the ground (a leash).
-            float share = !s.OnGround && t.PartnerOnGround ? 1f : 0.5f;
+            // Pulled back onto the rope: all the way toward a partner standing above you (or one you jumped away from);
+            // half each when both are in the air (falling together) or level on the ground (a leash).
+            float share = below ? (t.PartnerOnGround ? 1f : 0.5f) : (!s.OnGround && t.PartnerOnGround ? 1f : 0.5f);
             // The pull slides along what it meets (hanging against a cliff, pulled up into it, you slide up the face).
             Vector3 half = cfg.Hull(s.Ducked);
             Vector3 move = -n * (stretch * share);
@@ -125,15 +135,50 @@ namespace HowToHunt.Sim.Movement
                 float against = Vector3.Dot(s.Velocity, p);
                 if (against < 0f) s.Velocity -= p * against;
             }
-            if (!(!s.OnGround && below)) return;
-            s.Hanging = true;
+            if (!below) return;
+            s.Hanging = !s.OnGround;
             // Taken all the way in (climbed, or hoisted by a braced partner): over the edge.
-            if (t.Length <= cfg.TetherMinLength + 0.01f && s.RopeCooldown <= 0f)
+            // (Only against a partner standing on something: two falling together just fall.)
+            if (t.Length <= cfg.TetherMinLength + 0.01f && s.RopeCooldown <= 0f && t.PartnerOnGround)
             {
+                // Still well short of them: caught under the ledge they stand on. Hauled up beside them.
+                if (Vector3.Distance(s.Position, t.Partner) > t.Length + StuckSlack && TryBeside(ref s, in t, cfg, world))
+                {
+                    s.RopeCooldown = MantleCooldown;
+                    s.Hanging = false;
+                    return;
+                }
                 s.Velocity = new Vector3(0f, cfg.TetherMantleSpeed, 0f) + FlatDir(-n) * MantleInward;
                 s.RopeCooldown = MantleCooldown;
                 s.Hanging = false;
             }
+        }
+
+        /// <summary>
+        /// Stand the hauled-up player next to the partner (the side facing them first, then the far side, then left and
+        /// right): a spot where the hull fits with ground just under it. False if there is none.
+        /// </summary>
+        private static bool TryBeside(ref MoveState s, in TetherLink t, MoveConfig cfg, ICollisionWorld world)
+        {
+            Vector3 half = cfg.Hull(false);
+            Vector3 toMe = FlatDir(s.Position - t.Partner);
+            if (toMe.LengthSquared() < 0.5f) toMe = Vector3.UnitZ;
+            var side = new Vector3(toMe.Z, 0f, -toMe.X);
+            float feet = PartnerFeet(in t, cfg);
+            float gap = 2f * half.X + BesideGap;
+            for (int k = 0; k < 4; k++)
+            {
+                Vector3 dir = k == 0 ? toMe : k == 1 ? -toMe : k == 2 ? side : -side;
+                var spot = new Vector3(t.Partner.X + dir.X * gap, feet + half.Y + BesideLift, t.Partner.Z + dir.Z * gap);
+                if (world.TraceBox(spot, spot, half).StartSolid) continue;
+                TraceResult down = world.TraceBox(spot, spot - new Vector3(0f, BesideGround, 0f), half);
+                if (!down.Hit || down.StartSolid || down.Normal.Y < cfg.StandableNormalY) continue;
+                s.Position = down.EndPosition;
+                s.Velocity = Vector3.Zero;
+                s.Ducked = false;
+                return true;
+            }
+            return false;
         }
 
         private static Vector3 FlatDir(Vector3 v)

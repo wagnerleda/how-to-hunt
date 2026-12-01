@@ -69,14 +69,14 @@ namespace HowToHunt.Rope
                 RopePair pair = Ropes.All[slot];
                 PlayerMotor partner = Ropes.Motor(pair.Other(me.OwnerId));
                 if (partner == null) return;
-                // Your partner hangs off your rope: hoist them (wherever you look).
-                if (me.State.OnGround && Ropes.Hangs(partner, me, pair.Length))
+                // Your partner is below you on the rope (hanging or on the snow under the ledge): hoist them.
+                if (me.State.OnGround && Ropes.Below(partner, me))
                 {
                     kind = Kind.Hoist;
                     target = partner.OwnerId;
                     return;
                 }
-                if (Aimed(me, cam) == partner && !Ropes.Hangs(me, partner, pair.Length))
+                if (Aimed(me, cam) == partner && !Ropes.Hangs(me, partner, pair.Length) && !Ropes.Hangs(partner, me, pair.Length))
                 {
                     kind = Kind.Untie;
                     target = partner.OwnerId;

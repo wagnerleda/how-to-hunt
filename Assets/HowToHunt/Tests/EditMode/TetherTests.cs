@@ -67,9 +67,11 @@ namespace HowToHunt.Tests
         public void StandingPartner_IsDraggedToTheEdge_CrouchedHolds()
         {
             BrushWorld world = Ledge();
-            var hanger = new MoveState { Position = new Vector3(0f, -3f, 1.2f), OnGround = false };
+            // Below the ledge in the air, or on the snow under it (gliding): either way their weight is on the rope.
+            foreach (bool belowOnGround in new[] { false, true })
             foreach (bool crouched in new[] { false, true })
             {
+                var hanger = new MoveState { Position = new Vector3(0f, -3f, 1.2f), OnGround = belowOnGround };
                 MoveState anchor = Settle(world, Standing(-3f), crouched);
                 float z0 = anchor.Position.Z;
                 var cmd = new MoveCmd { Buttons = crouched ? MoveButtons.Duck : MoveButtons.None };
@@ -79,8 +81,8 @@ namespace HowToHunt.Tests
                     PlayerMove.Step(ref anchor, in cmd, _cfg, world, Dt);
                     Tether.Constrain(ref anchor, in l, _cfg, world);
                 }
-                if (crouched) Assert.Less(Math.Abs(anchor.Position.Z - z0), 0.1f, "crouched, you hold");
-                else Assert.Greater(anchor.Position.Z - z0, 1f, "standing, the weight drags you toward the edge");
+                if (crouched) Assert.Less(Math.Abs(anchor.Position.Z - z0), 0.1f, $"crouched, you hold (partner on the ground: {belowOnGround})");
+                else Assert.Greater(anchor.Position.Z - z0, 1f, $"standing, the weight drags you toward the edge (partner on the ground: {belowOnGround})");
             }
         }
 
@@ -103,6 +105,30 @@ namespace HowToHunt.Tests
                 onTop = climber.OnGround && climber.Position.Y > 0.5f && climber.Position.Z < 0f;
             }
             Assert.IsTrue(onTop, $"climbed onto the ledge (ended at {climber.Position}, rope {length:0.0} m)");
+        }
+
+        [Test]
+        public void HoistedUnderAnOverhang_IsSetDownBesideThePartner()
+        {
+            // A 3 m ledge standing out in the air (the summit course's ledges stand off the face), top at y 0; the one
+            // below is right under it: pulled straight up into its underside, they would never get over the lip.
+            var world = new BrushWorld();
+            world.Add(Brush.Box(new Vector3(0f, -0.6f, 0f), new Vector3(1.5f, 0.6f, 1.5f)));
+            world.Add(Brush.Box(new Vector3(0f, -200.5f, 0f), new Vector3(100f, 0.5f, 100f)));
+            MoveState anchor = Settle(world, Standing(-0.6f), duck: true);
+            var climber = new MoveState { Position = new Vector3(0f, -3f, 0.6f) };
+            float length = 3f;
+            var none = new MoveCmd();
+            bool onTop = false;
+            for (int i = 0; i < 64 * 4 && !onTop; i++)
+            {
+                PlayerMove.Step(ref climber, in none, _cfg, world, Dt);
+                TetherLink l = Link(in anchor, length);
+                Tether.Constrain(ref climber, in l, _cfg, world);
+                length = Math.Max(_cfg.TetherMinLength, length - 2.8f * Dt); // hoisted
+                onTop = climber.OnGround && climber.Position.Y > 0.5f;
+            }
+            Assert.IsTrue(onTop, $"set down on the ledge beside the partner (ended at {climber.Position})");
         }
 
         [Test]

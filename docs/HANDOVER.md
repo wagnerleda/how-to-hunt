@@ -125,12 +125,16 @@ body that returns a string). That is how most verification here is done (telepor
   (`UpgradeEffect.ClimbingRope`, 350 c, no slot). Look at a teammate within `sv_rope_reach` and press Interact
   (`RopeInteraction` through `EconomyHud.TeammatePrompt`/`TeammateInteract`) to rope up; again to untie (both standing).
   The host keeps the pairs and how much rope is out (`Ropes`, `RopePairBroadcast`); every machine applies the rope to
-  every player after their move (`PlayerMotor.Tethers` → `Tether.Constrain`): hanging, you are held (no air steering,
-  `MoveState.Hanging`); your partner on the ground holds you only crouched (standing, `sv_tether_drag` pulls them to the
-  edge). Taking rope in: the hanging one pushes forward (`sv_rope_climb`), the holder holds Interact crouched
-  (`MoveButtons.Interact`, `sv_rope_hoist`); at `sv_tether_min_length` they are lifted over the edge. `RopeRenderer`
-  draws it, `RopeHud` tells you what to do. Tests: `TetherTests` (hang, drag, climb onto a ledge, no allocation). The
-  two-player network part was checked with the editor as host and a build as the second hunter (see PLAN 6.14).
+  every player after their move (`PlayerMotor.Tethers` → `Tether.Constrain`). Who is below decides (feet, not
+  centres: a crouched partner's centre is lower): below with the rope taut, you are held (`Tether.IsHeld`: hanging in the
+  air, no air steering, `MoveState.Hanging`, or sliding on the snow under the ledge); above on the ground, you hold only
+  crouched (standing, `sv_tether_drag` pulls you to the edge). Taking rope in (host, `Ropes.TakeIn`): the one held pushes
+  forward (`sv_rope_climb`); the one above, crouched, holds Interact (`MoveButtons.Interact`, `sv_rope_hoist`; the slack
+  comes in at once). At `sv_tether_min_length` they are lifted over the edge, or, caught under an overhanging ledge, set
+  down beside the partner (`Tether.TryBeside`). Level on the ground together, the rope is let out again. `RopeRenderer`
+  draws it, `RopeHud` tells you what to do. Tests: `TetherTests` (hang, drag, climb onto a ledge, hauled out from under
+  an overhang, no allocation). Checked with two instances (the editor hosting, a build as the second hunter, `cl_bot_duck`
+  / `cl_bot_interact` on the host): the rope holds at its length over the network, hoisting sets the partner on the ledge.
 - **Cold** (`Core/World/ColdArea.cs`, `PlayerHealth.HostColdTick`): inside a `ColdArea` (the whole Mountains map)
   without a `UpgradeEffect.ColdProtection` upgrade (the Down Jacket, 450 c) and away from a cooking fire, the chill
   rises over `sv_cold_freeze_time`, then `sv_cold_damage` per second until you are down; it thaws over

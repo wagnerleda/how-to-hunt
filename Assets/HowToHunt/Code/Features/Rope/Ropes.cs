@@ -139,12 +139,23 @@ namespace HowToHunt.Rope
             return new TetherLink { Active = true, Partner = p.Position, PartnerOnGround = p.OnGround, PartnerDucked = p.Ducked, Length = length };
         }
 
-        /// <summary>Is <paramref name="who"/> hanging off the rope that ties them to <paramref name="partner"/>?</summary>
+        /// <summary>
+        /// Is <paramref name="who"/> held by the rope that ties them to <paramref name="partner"/> (below them, rope taut:
+        /// hanging in the air or sliding on the snow under the ledge)?
+        /// </summary>
         public static bool Hangs(PlayerMotor who, PlayerMotor partner, float length)
         {
             TetherLink l = LinkTo(partner, length);
             MoveState s = who.State;
-            return Tether.IsHanging(in s, in l, MovementCvars.Config);
+            return Tether.IsHeld(in s, in l, MovementCvars.Config);
+        }
+
+        /// <summary>Is <paramref name="who"/> below <paramref name="partner"/> on their rope (taut or not)?</summary>
+        public static bool Below(PlayerMotor who, PlayerMotor partner)
+        {
+            TetherLink l = LinkTo(partner, MaxLength.Value);
+            MoveState s = who.State;
+            return Tether.IsBelow(in s, in l, MovementCvars.Config);
         }
 
         public static string NameOf(int clientId) => PartyRoster.TryGet(clientId, out PartyMember m) && !string.IsNullOrEmpty(m.Name) ? m.Name : "your partner";
@@ -256,10 +267,12 @@ namespace HowToHunt.Rope
                     continue;
                 }
                 float len = Pairs[i].Length;
+                float dist = Vector3.Distance(a.transform.position, b.transform.position);
                 bool aHangs = Hangs(a, b, len), bHangs = Hangs(b, a, len);
-                if (aHangs) len -= TakenIn(a, b) * dt;
-                if (bHangs) len -= TakenIn(b, a) * dt;
-                if (!aHangs && !bHangs && a.State.OnGround && b.State.OnGround) len = max; // standing together: the rope is let out
+                bool aBelow = Below(a, b), bBelow = Below(b, a);
+                if (aBelow) len = TakeIn(len, dist, a, b, aHangs, dt);
+                else if (bBelow) len = TakeIn(len, dist, b, a, bHangs, dt);
+                if (!aBelow && !bBelow && a.State.OnGround && b.State.OnGround) len = max; // level on the ground together: the rope is let out
                 len = Mathf.Clamp(len, min, max);
                 Pairs[i].Length = len;
                 bool due = tick - Pairs[i].SentTick >= SendEveryTicks;
@@ -272,14 +285,20 @@ namespace HowToHunt.Rope
             }
         }
 
-        /// <summary>How fast rope is taken in while <paramref name="hanging"/> hangs: they climb, the other hoists (braced).</summary>
-        private static float TakenIn(PlayerMotor hanging, PlayerMotor holder)
+        /// <summary>
+        /// Rope taken in for the one below: they climb it while it holds them (pushing forward); the one above hoists,
+        /// crouched, holding Interact (first taking in any slack, then pulling them up).
+        /// </summary>
+        private static float TakeIn(float len, float dist, PlayerMotor below, PlayerMotor above, bool held, float dt)
         {
             float rate = 0f;
-            if (hanging.LastCmd.Forward > ClimbInput) rate += ClimbSpeed.Value;
-            MoveState h = holder.State;
-            if (h.OnGround && h.Ducked && holder.LastCmd.Has(MoveButtons.Interact)) rate += HoistSpeed.Value;
-            return rate;
+            if (held && below.LastCmd.Forward > ClimbInput) rate += ClimbSpeed.Value;
+            MoveState h = above.State;
+            bool hoisting = h.OnGround && h.Ducked && above.LastCmd.Has(MoveButtons.Interact);
+            if (hoisting) rate += HoistSpeed.Value;
+            if (rate <= 0f) return len;
+            if (hoisting && dist < len) len = dist; // the slack comes in at once
+            return len - rate * dt;
         }
     }
 }
