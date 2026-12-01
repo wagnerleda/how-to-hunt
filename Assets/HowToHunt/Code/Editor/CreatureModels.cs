@@ -41,6 +41,7 @@ namespace HowToHunt.Editor
             Save("MountainGoat", MountainGoat());
             Save("SnowFox", SnowFox());
             Save("GreyWolf", GreyWolf());
+            Save("Yeti", Yeti()); // the summit's boss (2026-12-01)
         }
 
         /// <summary>A desert prop mesh (vertex colours, M_Terrain), built by BuildAll: Prop_Saguaro0/1, Prop_Barrel, Prop_DeadBush, Prop_Skull.</summary>
@@ -437,6 +438,41 @@ namespace HowToHunt.Editor
             b.Block(new Vector3(0f, 0.44f, -0.5f), new Vector3(0.11f, 0.11f, 0.36f), dark, pitch: 25f, front: 1.1f);
             return b.Mesh("Creature_GreyWolf");
         }
+        /// <summary>
+        /// The Yeti (owner, 2026-12-01: the summit's boss): an upright white ape about 2.9 m tall, broad-shouldered, long
+        /// arms hanging to its knees, a grey-blue face with icy eyes and fangs, two curled ivory horns.
+        /// </summary>
+        private static Mesh Yeti()
+        {
+            var b = new Builder();
+            Color fur = C(0.92f, 0.93f, 0.95f), shade = C(0.76f, 0.79f, 0.86f), skin = C(0.32f, 0.36f, 0.45f), ivory = C(0.88f, 0.84f, 0.72f);
+            Color eye = C(0.25f, 0.75f, 0.95f), mouth = C(0.22f, 0.06f, 0.07f), claw = C(0.18f, 0.18f, 0.22f);
+            b.Block(new Vector3(0f, 1.05f, 0f), new Vector3(1.0f, 0.45f, 0.62f), fur);                               // hips
+            b.Block(new Vector3(0f, 1.7f, 0.02f), new Vector3(1.3f, 1.0f, 0.82f), fur, top: 1.15f);                 // torso, broad at the top
+            b.Block(new Vector3(0f, 1.62f, 0.43f), new Vector3(0.72f, 0.72f, 0.06f), shade);                         // chest
+            b.Block(new Vector3(0f, 2.2f, -0.06f), new Vector3(1.48f, 0.36f, 0.78f), fur, top: 0.75f);              // shoulders and hump
+            b.Block(new Vector3(0f, 1.95f, -0.42f), new Vector3(0.9f, 0.5f, 0.12f), shade);                          // shaggy back
+            b.Block(new Vector3(0f, 2.55f, 0.12f), new Vector3(0.6f, 0.56f, 0.56f), fur, front: 0.9f);               // head
+            b.Block(new Vector3(0f, 2.52f, 0.4f), new Vector3(0.44f, 0.38f, 0.06f), skin);                           // face
+            b.Block(new Vector3(0f, 2.66f, 0.44f), new Vector3(0.5f, 0.08f, 0.08f), shade);                          // brow
+            b.Block(new Vector3(0f, 2.43f, 0.445f), new Vector3(0.22f, 0.07f, 0.02f), mouth);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                b.Block(new Vector3(s * 0.11f, 2.58f, 0.445f), new Vector3(0.08f, 0.05f, 0.02f), eye);               // eyes
+                b.Block(new Vector3(s * 0.07f, 2.4f, 0.455f), new Vector3(0.03f, 0.06f, 0.02f), ivory);             // fangs
+                b.Block(new Vector3(s * 0.27f, 2.86f, 0.06f), new Vector3(0.1f, 0.3f, 0.1f), ivory, top: 0.7f, pitch: -25f, yaw: s * 15f); // horns
+                b.Block(new Vector3(s * 0.31f, 3.02f, -0.08f), new Vector3(0.07f, 0.22f, 0.07f), ivory, top: 0.4f, pitch: -70f, yaw: s * 15f);
+                b.Block(new Vector3(s * 0.33f, 0.52f, 0f), new Vector3(0.44f, 1.02f, 0.46f), shade, top: 1.15f);   // legs
+                b.Block(new Vector3(s * 0.33f, 0.08f, 0.12f), new Vector3(0.46f, 0.16f, 0.64f), skin);              // feet
+                b.Block(new Vector3(s * 0.79f, 1.92f, 0.04f), new Vector3(0.38f, 0.76f, 0.42f), fur, pitch: 10f);   // upper arms
+                b.Block(new Vector3(s * 0.84f, 1.22f, 0.17f), new Vector3(0.34f, 0.76f, 0.38f), fur, pitch: -10f);  // forearms
+                b.Block(new Vector3(s * 0.95f, 1.5f, -0.02f), new Vector3(0.16f, 0.22f, 0.22f), shade);             // shaggy elbows
+                b.Block(new Vector3(s * 0.85f, 0.74f, 0.26f), new Vector3(0.32f, 0.3f, 0.38f), skin);               // hands
+                b.Block(new Vector3(s * 0.85f, 0.57f, 0.38f), new Vector3(0.3f, 0.08f, 0.14f), claw);               // claws
+            }
+            return b.Mesh("Creature_Yeti");
+        }
+
         private static Color C(float r, float g, float b) => new Color(r, g, b);
 
         private static void Save(string name, Mesh mesh)

@@ -23,10 +23,17 @@ namespace HowToHunt.Avalanche
         public uint Tick;
     }
 
-    /// <summary>Host → everyone: a snowball broke up (stopped, reached the foot, or too old).</summary>
+    /// <summary>Host → everyone: a snowball broke up (stopped, reached the foot, too old, or shot).</summary>
     public struct SnowballEndBroadcast : IBroadcast
     {
         public ushort Id;
+    }
+
+    /// <summary>Host → everyone: an avalanche is about to let go here (the rumble and the shake come first).</summary>
+    public struct AvalancheWarningBroadcast : IBroadcast
+    {
+        public Vector3 Position;
+        public float Seconds;
     }
 
     public sealed class Snowball
@@ -35,6 +42,8 @@ namespace HowToHunt.Avalanche
         public SnowballBody Body;
         public Vector3 Previous;
         public bool Avalanche;
+        /// <summary>Host: thrown by the Yeti (knocks you back less: on the summit's ice, a full knock throws you off the top).</summary>
+        public bool Thrown;
         public float MaxRadius;
         public float Age;
         public AvalancheSlope Slope;
@@ -66,6 +75,9 @@ namespace HowToHunt.Avalanche
         public static readonly FloatCvar AvalancheDamage = new FloatCvar("sv_avalanche_damage", 20f, "Health an avalanche block takes off.", Sv, 0f, 100f);
         public static readonly BoolCvar ExplosionsTrigger = new BoolCvar("sv_avalanche_explosions", true, "An explosion on the peak's snow sets off an avalanche.", Sv);
         public static readonly FloatCvar ExplosionCooldown = new FloatCvar("sv_avalanche_cooldown", 2f, "Seconds before another explosion can set off an avalanche.", Sv, 0f, 60f);
+        public static readonly FloatCvar Warning = new FloatCvar("sv_avalanche_warning", 1.5f, "Seconds between an avalanche's rumble (and the shake) and the snow letting go.", Sv, 0f, 10f);
+        public static readonly BoolCvar Shootable = new BoolCvar("sv_snowball_shootable", true, "A bullet (or a blast) bursts a snowball or an avalanche block: it does no harm any more.", Sv);
+        public static readonly FloatCvar YetiThrowInterval = new FloatCvar("sv_yeti_throw_interval", 4f, "Seconds between the Yeti's snowballs at hunters keeping their distance (0 = never).", Sv, 0f, 120f);
 
         private const int MaxBalls = 64;
         private const float MaxAge = 40f;
@@ -81,6 +93,25 @@ namespace HowToHunt.Avalanche
         private const float LobTimeMin = 1f, LobTimeMax = 2.2f; // ...taking this long (time to see it and move)
         private const float AvalancheKick = 4f;         // m/s downhill as an avalanche lets go
         private const float ExplosionReach = 5f;        // how far below the snow surface a blast still sets it off
+        private const float ExplosionWarningShare = 0.4f; // a blast sets it off sooner than a timed one: less warning
+        private const float RollSeconds = 3f;           // the rumble and the shake go on this long after it lets go
+        private const int MaxPending = 8;
+        // The Yeti throws snowballs at hunters between these distances (closer, it swipes; further, it can't reach).
+        private const string YetiKey = "prey.yeti";
+        private const float YetiThrowMin = 9f, YetiThrowMax = 40f, YetiHandHeight = 2.6f, YetiThrowSpeed = 16f;
+        private const float YetiThrowTimeMin = 0.6f, YetiThrowTimeMax = 2f;
+        private const float ThrownPush = 0.5f;          // a thrown snowball knocks you back this share of a falling one
+        private static float _nextYetiThrow;
+
+        private struct Pending
+        {
+            public AvalancheSlope Slope;
+            public Vector3 At;
+            public float ReleaseAt;
+            public bool Active;
+        }
+
+        private static readonly Pending[] Queue = new Pending[MaxPending];
 
         private static readonly List<Snowball> Balls = new List<Snowball>(MaxBalls);
         private static readonly Dictionary<int, float> NextFor = new Dictionary<int, float>(8);
@@ -92,6 +123,8 @@ namespace HowToHunt.Avalanche
         public static IReadOnlyList<Snowball> All => Balls;
         public static event System.Action<Snowball> Spawned;
         public static event System.Action<Snowball> Ended;
+        /// <summary>Everyone: an avalanche is coming at this point; rumble and shake for this many seconds.</summary>
+        public static event System.Action<Vector3, float> AvalancheWarned;
 
         private static bool IsHost => _manager != null && _manager.IsServerStarted;
 
@@ -99,7 +132,7 @@ namespace HowToHunt.Avalanche
         {
             r.Cvar(Enabled); r.Cvar(Interval); r.Cvar(DropHeight); r.Cvar(Radius); r.Cvar(MaxRadius); r.Cvar(Push); r.Cvar(Damage);
             r.Cvar(AvalancheInterval); r.Cvar(AvalancheBlocks); r.Cvar(AvalancheRadius); r.Cvar(AvalancheWidth); r.Cvar(AvalancheDamage);
-            r.Cvar(ExplosionsTrigger); r.Cvar(ExplosionCooldown);
+            r.Cvar(ExplosionsTrigger); r.Cvar(ExplosionCooldown); r.Cvar(Warning); r.Cvar(Shootable); r.Cvar(YetiThrowInterval);
             r.Command("avalanche", "avalanche: set off an avalanche up the slope above you on the peak (host, sv_cheats 1).", _ => CheatAvalanche(r.Console), CommandFlags.Cheat);
         }
 
@@ -112,13 +145,16 @@ namespace HowToHunt.Avalanche
             m.TimeManager.OnTick += OnTick;
             m.ClientManager.RegisterBroadcast<SnowballSpawnBroadcast>(OnSpawn);
             m.ClientManager.RegisterBroadcast<SnowballEndBroadcast>(OnEnd);
+            m.ClientManager.RegisterBroadcast<AvalancheWarningBroadcast>(OnWarning);
             PlayerTools.HostExplosion -= OnExplosion;
             PlayerTools.HostExplosion += OnExplosion;
+            PlayerTools.HostShotBlocker = HostShot;
         }
 
         public static void Detach()
         {
             PlayerTools.HostExplosion -= OnExplosion;
+            if (PlayerTools.HostShotBlocker == HostShot) PlayerTools.HostShotBlocker = null;
             _manager = null;
             Clear();
         }
@@ -128,6 +164,7 @@ namespace HowToHunt.Avalanche
             for (int i = Balls.Count - 1; i >= 0; i--) Ended?.Invoke(Balls[i]);
             Balls.Clear();
             NextFor.Clear();
+            for (int i = 0; i < Queue.Length; i++) Queue[i].Active = false;
         }
 
         // --- host -------------------------------------------------------------------------------------------
@@ -154,10 +191,28 @@ namespace HowToHunt.Avalanche
             return b;
         }
 
-        /// <summary>Host: a row of big blocks across the slope at this point, let go downhill.</summary>
-        public static void HostAvalanche(AvalancheSlope slope, Vector3 at)
+        /// <summary>
+        /// Host: an avalanche at this point. Everyone hears it rumble from up there and feels the ground shake first
+        /// (owner, 2026-12-01: "a little shake and a sound from the mountain to warn the player"); the snow lets go
+        /// <paramref name="warning"/> seconds later.
+        /// </summary>
+        public static void HostAvalanche(AvalancheSlope slope, Vector3 at, float warning)
         {
-            if (slope == null) return;
+            if (!IsHost || slope == null) return;
+            int free = -1;
+            for (int i = 0; i < Queue.Length; i++) if (!Queue[i].Active) { free = i; break; }
+            if (free < 0) return; // already a lot coming down
+            Queue[free] = new Pending { Slope = slope, At = at, ReleaseAt = Time.time + warning, Active = true };
+            float seconds = warning + RollSeconds;
+            AvalancheWarned?.Invoke(at, seconds);
+            var msg = new AvalancheWarningBroadcast { Position = at, Seconds = seconds };
+            foreach (NetworkConnection c in _manager.ServerManager.Clients.Values)
+                if (c.IsAuthenticated && !c.IsLocalClient) _manager.ServerManager.Broadcast(c, msg);
+        }
+
+        /// <summary>Host: the snow lets go: a row of big blocks across the slope at this point, rolling downhill.</summary>
+        private static void HostRelease(AvalancheSlope slope, Vector3 at)
+        {
             Vector3 down = slope.Downhill(at);
             Vector3 across = new Vector3(down.z, 0f, -down.x);
             int n = AvalancheBlocks.Value;
@@ -173,14 +228,50 @@ namespace HowToHunt.Avalanche
 
         private static void OnExplosion(Vector3 point, float radius, float force)
         {
-            if (!IsHost || !Enabled.Value || !ExplosionsTrigger.Value || Time.time < _explosionReady) return;
+            if (!IsHost) return;
+            // A blast bursts every snowball and block it reaches (owner, 2026-12-01: one shot is enough).
+            if (Shootable.Value)
+                for (int i = Balls.Count - 1; i >= 0; i--)
+                {
+                    Snowball b = Balls[i];
+                    float reach = radius + b.Body.Radius;
+                    if ((b.Body.Position.ToUnity() - point).sqrMagnitude <= reach * reach) HostEnd(b);
+                }
+            if (!Enabled.Value || !ExplosionsTrigger.Value || Time.time < _explosionReady) return;
             AvalancheSlope slope = AvalancheSlope.At(point);
             if (slope == null) return;
             float ground = slope.GroundY(point.x, point.z, SimWorld.Current);
             if (point.y - ground > radius + ExplosionReach) return; // an airburst high above the snow
             if (ground < slope.FootY + AboveFoot) return;            // the flat at the foot doesn't slide
             _explosionReady = Time.time + ExplosionCooldown.Value;
-            HostAvalanche(slope, new Vector3(point.x, ground, point.z));
+            HostAvalanche(slope, new Vector3(point.x, ground, point.z), Warning.Value * ExplosionWarningShare);
+        }
+
+        /// <summary>
+        /// Host, PlayerTools.HostShotBlocker: a bullet's path this tick, from <paramref name="from"/> along
+        /// <paramref name="dir"/> (unit) for <paramref name="length"/> m. The first snowball or block on it bursts (it does
+        /// no harm any more) and stops the bullet: returns how far along that was, or -1.
+        /// </summary>
+        public static float HostShot(Vector3 from, Vector3 dir, float length)
+        {
+            if (!IsHost || !Shootable.Value) return -1f;
+            Snowball hit = null;
+            float best = length;
+            for (int i = 0; i < Balls.Count; i++)
+            {
+                Snowball b = Balls[i];
+                Vector3 c = b.Body.Position.ToUnity() - from;
+                float r = b.Body.Radius;
+                float along = Vector3.Dot(c, dir);
+                float miss2 = c.sqrMagnitude - along * along;
+                if (miss2 > r * r) continue;
+                float t = along - Mathf.Sqrt(r * r - miss2); // where the ray enters the sphere
+                if (t < 0f) t = 0f;
+                if (t <= best) { best = t; hit = b; }
+            }
+            if (hit == null) return -1f;
+            HostEnd(hit);
+            return best;
         }
 
         private static void CheatAvalanche(ConsoleSystem console)
@@ -191,7 +282,7 @@ namespace HowToHunt.Avalanche
             AvalancheSlope slope = AvalancheSlope.At(me.transform.position);
             if (slope == null) { console.Warn("Not on the peak."); return; }
             Vector3 p = me.transform.position;
-            HostAvalanche(slope, slope.PointUphill(p.x, p.z, Mathf.Min(slope.SummitY, p.y + DropHeight.Value), SimWorld.Current));
+            HostAvalanche(slope, slope.PointUphill(p.x, p.z, Mathf.Min(slope.SummitY, p.y + DropHeight.Value), SimWorld.Current), Warning.Value);
         }
 
         private static void HostSpawnTimed()
@@ -207,7 +298,9 @@ namespace HowToHunt.Avalanche
                 if (p == null || p.Downed) continue;
                 Vector3 at = p.transform.position;
                 AvalancheSlope slope = AvalancheSlope.At(at);
-                if (slope == null || at.y < slope.FootY + AboveFoot) { NextFor.Remove(p.OwnerId); continue; }
+                // On the slopes only: not at the foot, and not on the summit's arena (the Yeti fights you there).
+                bool onTop = slope != null && new Vector2(at.x - slope.Center.x, at.z - slope.Center.z).sqrMagnitude < slope.SummitRadius * slope.SummitRadius;
+                if (slope == null || at.y < slope.FootY + AboveFoot || onTop) { NextFor.Remove(p.OwnerId); continue; }
                 if (at.y > highest) { highest = at.y; highestAt = at; busiest = slope; }
                 if (!NextFor.TryGetValue(p.OwnerId, out float next)) { NextFor[p.OwnerId] = now + Interval.Value * (0.5f + (float)_rng.NextDouble()); continue; }
                 if (now < next) continue;
@@ -231,8 +324,54 @@ namespace HowToHunt.Avalanche
                 _nextAvalanche = now + AvalancheInterval.Value * (0.8f + 0.4f * (float)_rng.NextDouble());
                 Vector3 target = highestAt;
                 float h = Mathf.Min(busiest.SummitY - 1f, highest + AvalancheAhead);
-                HostAvalanche(busiest, busiest.PointUphill(target.x, target.z, h, SimWorld.Current));
+                HostAvalanche(busiest, busiest.PointUphill(target.x, target.z, h, SimWorld.Current), Warning.Value);
             }
+        }
+
+        /// <summary>
+        /// Host: the Yeti, chasing someone, throws a snowball at the nearest hunter keeping their distance (owner,
+        /// 2026-12-01: the summit's boss). Like the falling ones: it bursts when shot.
+        /// </summary>
+        private static void HostYetiThrows()
+        {
+            if (YetiThrowInterval.Value <= 0f) return;
+            IReadOnlyList<PreyInstance> prey = PreyWorld.All;
+            bool chasing = false;
+            for (int i = 0; i < prey.Count; i++)
+            {
+                PreyInstance p = prey[i];
+                if (!p.Alive || p.Def == null || p.Def.Key != YetiKey || p.State.Ai != PreyAiState.Chase) continue;
+                chasing = true;
+                if (Time.time < _nextYetiThrow) return;
+                Vector3 yeti = p.State.Position.ToUnity();
+                PlayerHealth target = null;
+                float best = float.MaxValue;
+                IReadOnlyList<PlayerHealth> players = PlayerHealth.All;
+                for (int k = 0; k < players.Count; k++)
+                {
+                    PlayerHealth h = players[k];
+                    if (h == null || h.Downed) continue;
+                    Vector3 d = h.transform.position - yeti;
+                    d.y = 0f;
+                    float dist = d.magnitude;
+                    if (dist < YetiThrowMin || dist > YetiThrowMax || dist >= best) continue;
+                    best = dist;
+                    target = h;
+                }
+                if (target == null) continue;
+                _nextYetiThrow = Time.time + YetiThrowInterval.Value;
+                Vector3 to = target.transform.position;
+                Vector3 flat = new Vector3(to.x - yeti.x, 0f, to.z - yeti.z).normalized;
+                Vector3 from = yeti + Vector3.up * YetiHandHeight + flat;
+                Vector3 gap = to - from;
+                float t = Mathf.Clamp(new Vector2(gap.x, gap.z).magnitude / YetiThrowSpeed, YetiThrowTimeMin, YetiThrowTimeMax);
+                var v = new Vector3(gap.x / t, (gap.y + 0.5f * SnowballPhysics.Gravity * t * t) / t, gap.z / t);
+                Snowball b = HostSpawn(from, v, Radius.Value, MaxRadius.Value, false);
+                if (b != null) b.Thrown = true;
+                return;
+            }
+            // Not chasing anyone: the first throw comes a full interval after it starts (time to see it coming).
+            if (!chasing) _nextYetiThrow = Time.time + YetiThrowInterval.Value;
         }
 
         private static void HostHits(Snowball b)
@@ -255,7 +394,7 @@ namespace HowToHunt.Avalanche
                 b.HitAgain[p.OwnerId] = Time.time + HitCooldown;
                 Vector3 dir = new Vector3(b.Body.Velocity.X, 0f, b.Body.Velocity.Z);
                 dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : (d.sqrMagnitude > 1e-4f ? d.normalized : Vector3.forward);
-                float push = Push.Value * (b.Avalanche ? 1.5f : 1f) + speed * 0.4f;
+                float push = (Push.Value * (b.Avalanche ? 1.5f : 1f) + speed * 0.4f) * (b.Thrown ? ThrownPush : 1f);
                 p.Motor.HostKnock(dir, push, push * 0.45f, 0.5f);
                 p.HostDamage(b.Avalanche ? AvalancheDamage.Value : Damage.Value, -1);
             }
@@ -276,6 +415,14 @@ namespace HowToHunt.Avalanche
         {
             if (_manager == null) return;
             if (IsHost && Enabled.Value) HostSpawnTimed();
+            if (IsHost) HostYetiThrows();
+            if (IsHost)
+                for (int i = 0; i < Queue.Length; i++)
+                {
+                    if (!Queue[i].Active || Time.time < Queue[i].ReleaseAt) continue;
+                    Queue[i].Active = false;
+                    if (Queue[i].Slope != null) HostRelease(Queue[i].Slope, Queue[i].At);
+                }
             float dt = (float)_manager.TimeManager.TickDelta;
             for (int i = Balls.Count - 1; i >= 0; i--)
             {
@@ -315,6 +462,12 @@ namespace HowToHunt.Avalanche
             b.Previous = b.Body.Position.ToUnity();
             Balls.Add(b);
             Spawned?.Invoke(b);
+        }
+
+        private static void OnWarning(AvalancheWarningBroadcast msg, Channel channel)
+        {
+            if (IsHost) return;
+            AvalancheWarned?.Invoke(msg.Position, msg.Seconds);
         }
 
         private static void OnEnd(SnowballEndBroadcast msg, Channel channel)

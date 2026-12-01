@@ -75,6 +75,7 @@ MonoBehaviour:
   EnrageBelow: 0.4
   EnrageTempo: 0.72
   EnrageSpeed: 1.1
+  ArenaRadius: 0
   IsBoss: 1
   BossTitle: The Old Bear of the Pines
   BossRewardCoins: 650

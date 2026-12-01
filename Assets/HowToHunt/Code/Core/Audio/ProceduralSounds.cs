@@ -282,6 +282,33 @@ namespace HowToHunt.Core
             });
         }
 
+        /// <summary>
+        /// An avalanche letting go up the mountain (2026-12-01): a deep rumble of low noise that swells over a second, rolls
+        /// on and fades, with the odd crack of snow breaking near the start. Three and a half seconds.
+        /// </summary>
+        public static AudioClip Rumble()
+        {
+            var rng = new System.Random(91);
+            var crack = new BandPass();
+            float lp = 0f, lp2 = 0f, lp3 = 0f;
+            const float len = 3.5f;
+            return Make("avalanche_rumble", len, (t, i) =>
+            {
+                float u = t / len;
+                float swell = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 1.1f)) * Mathf.Pow(1f - u, 0.7f);
+                float n = Noise(rng);
+                lp += (n - lp) * 0.012f;          // very low: the mountain itself
+                lp2 += (lp - lp2) * 0.03f;
+                lp3 += (n - lp3) * 0.06f;         // a rougher layer on top: snow on the move
+                float roll = 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * 1.7f * t) * Mathf.Sin(2f * Mathf.PI * 0.6f * t + 0.8f);
+                float body = (lp2 * 9f + lp3 * 0.9f) * roll * swell;
+                // A few cracks in the first second (sharp band-passed bursts).
+                float k = t < 0.15f ? 1f - t / 0.15f : t > 0.42f && t < 0.5f ? 1f - (t - 0.42f) / 0.08f : t > 0.83f && t < 0.88f ? (1f - (t - 0.83f) / 0.05f) * 0.6f : 0f;
+                float cracks = k > 0f ? crack.Process(n, 900f, 2.2f) * k * 1.6f : 0f;
+                return body + cracks;
+            });
+        }
+
         /// <summary>RBJ cookbook band-pass (constant peak gain), coefficients recomputed per sample for sweeps.</summary>
         private sealed class BandPass
         {

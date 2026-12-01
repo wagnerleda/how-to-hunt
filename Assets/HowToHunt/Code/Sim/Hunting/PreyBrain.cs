@@ -85,6 +85,11 @@ namespace HowToHunt.Sim.Hunting
         public float EnrageTempo;
         /// <summary>Enraged: charge and pounce speed x this.</summary>
         public float EnrageSpeed;
+        /// <summary>
+        /// Never further than this from home, whatever it does (0 = no limit): a boss on a ledge-less summit (the Yeti,
+        /// 2026-12-01) charges to the lip and stops there instead of running off the top.
+        /// </summary>
+        public float ArenaRadius;
     }
 
     /// <summary>Everything the host simulates for one ground prey. Small, copyable, deterministic.</summary>
@@ -446,6 +451,18 @@ namespace HowToHunt.Sim.Hunting
             }
             if (knocked) s.Knock *= MathF.Max(0f, 1f - KnockDrag * dt);
             else s.Knock = Vector3.Zero;
+            // An arena with no walls: held at its edge (a charge or a pounce stops at the lip).
+            if (b.ArenaRadius > 0f)
+            {
+                Vector3 out_ = Horizontal(center - s.Home);
+                float r = out_.Length();
+                if (r > b.ArenaRadius)
+                {
+                    Vector3 back = out_ * (b.ArenaRadius / r) - out_;
+                    center += back;
+                    s.Knock = Vector3.Zero;
+                }
+            }
             // Ground snap / fall.
             TraceResult down = world.TraceBox(center, center - new Vector3(0f, 2f + StepHeight + Gravity * dt, 0f), ext);
             if (down.Hit && !down.StartSolid) center = down.EndPosition;

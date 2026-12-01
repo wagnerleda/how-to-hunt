@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2876ba8925b5104082614fae68a5006, type: 3}
+  m_Name: Prey_Yeti
+  m_EditorClassIdentifier: HowToHunt.Hunting::HowToHunt.Hunting.PreyDefinition
+  _key: prey.yeti
+  _displayName: Yeti
+  _description: 'The summit''s boss, always waiting in the ice arena on the top: it charges whoever climbs up. 30-damage swipes that throw you across the ice, a ground slam every third strike (35 damage, everyone near is hurled outward: off the top if you are near the lip), a leap at hunters who keep their distance, snowballs at the ones further off. 3,500 health; enraged below 40 %. Regains health if everyone leaves. Back five minutes after it falls. Every hunter who hurts it shares the reward.'
+  Allowed: 2
+  MaxHealth: 3500
+  CaptureDifficulty: 999
+  MinKillTier: 2
+  OverkillRatio: 100
+  Hitboxes:
+  - A: {x: 0, y: 1.25, z: 0}
+    B: {x: 0, y: 2.15, z: 0.05}
+    Radius: 0.7
+    WeakPoint: 0
+  - A: {x: 0, y: 0.35, z: 0}
+    B: {x: 0, y: 0.95, z: 0}
+    Radius: 0.5
+    WeakPoint: 0
+  - A: {x: 0, y: 2.5, z: 0.2}
+    B: {x: 0, y: 2.75, z: 0.28}
+    Radius: 0.33
+    WeakPoint: 1
+  BaseValue: 320
+  TrophiesOnKill: 14
+  FoodHealth: 45
+  Movement: 1
+  WalkSpeed: 1.4
+  FleeSpeed: 7
+  FleeRadius: 0
+  SightRange: 0
+  HearingRange: 0
+  Wariness: 1
+  CalmDownSeconds: 6
+  WanderRadius: 6
+  StunSeconds: 0.08
+  StaminaSeconds: 0
+  TiredSpeed: 4
+  HalfExtents: {x: 0.75, y: 1.45, z: 0.65}
+  Aggression: 2
+  AggroRange: 45
+  LeashRadius: 36
+  AttackRange: 3.1
+  AttackWindup: 0.6
+  AttackCooldown: 1.1
+  AttackDamage: 30
+  AttackPush: 18
+  PoisonDamagePerSecond: 0
+  PoisonSeconds: 0
+  ChargeSpeed: 7.4
+  ProvokeSeconds: 12
+  RegenPerSecond: 90
+  SlamEvery: 3
+  SlamRadius: 7
+  SlamWindup: 1
+  SlamDamage: 35
+  SlamPush: 22
+  SlamDodgeHeight: 0.5
+  PounceRange: 15
+  PounceSpeed: 17
+  PounceWindup: 0.55
+  PounceCooldown: 5
+  EnrageBelow: 0.4
+  EnrageTempo: 0.7
+  EnrageSpeed: 1.15
+  ArenaRadius: 29
+  IsBoss: 1
+  BossTitle: The Yeti of the Summit
+  BossRewardCoins: 1200
+  BossRewardTrophies: 60
+  Visual: {fileID: 3825708006362645868, guid: d39bc06305c5e9c45b88359f764d8922, type: 3}
+  VisualScale: 1
+  Noun: the Yeti
+  BloodColor: {r: 0.62, g: 0.05, b: 0.08, a: 1}
+  GibColor: {r: 0.9, g: 0.92, b: 0.95, a: 1}
+  GibCount: 18
+  Voice: 3
+  StackSize: 1

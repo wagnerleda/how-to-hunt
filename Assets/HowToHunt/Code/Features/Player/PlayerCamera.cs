@@ -19,6 +19,11 @@ namespace HowToHunt.Player
         public static readonly FloatCvar FallTilt = new FloatCvar("cl_falltilt", 0.25f, "Camera pitch per m/s of vertical speed (How to Fish: 0.25; 0 = off).", CvarFlags.Archive, 0f, 1f);
         public static readonly FloatCvar HurtTilt = new FloatCvar("cl_hurt_tilt", 4f, "Camera tilt when you get hurt, degrees (0 = off; off with ui_reduce_motion).", CvarFlags.Archive, 0f, 15f);
         public static readonly FloatCvar HurtTime = new FloatCvar("cl_hurt_time", 0.45f, "How long the hurt tilt lasts, seconds.", CvarFlags.Archive, 0.1f, 2f);
+        public static readonly FloatCvar ShakeAmount = new FloatCvar("cl_shake", 1f, "Camera shake (an avalanche letting go, a boss's slam), strength (0 = off; off with ui_reduce_motion).", CvarFlags.Archive, 0f, 2f);
+
+        // Shake: a few degrees of jitter at full strength, fading in fast and out slowly; the strongest one wins.
+        private const float ShakeDegrees = 1.4f, ShakeRollDegrees = 0.9f, ShakeMetres = 0.035f, ShakeFrequency = 17f, ShakeAttack = 0.12f;
+        private float _shakeStrength, _shakeTime, _shakeLength;
 
         // How to Fish's head bob: up to 3 strides a second at 7 m/s, a sideways sway and a dip per step, smoothed.
         private const float BobMaxSpeed = 7f, BobStridesPerSecond = 3f, BobSide = 0.022f, BobDip = 0.03f, BobSmooth = 0.08f, FallTiltSmooth = 0.08f;
@@ -88,6 +93,7 @@ namespace HowToHunt.Player
             console.Register(FallTilt);
             console.Register(HurtTilt);
             console.Register(HurtTime);
+            console.Register(ShakeAmount);
             HurtSounds.Register(console);
             RenderDistance.Register(console);
         }
@@ -160,6 +166,36 @@ namespace HowToHunt.Player
             return Mathf.Sin(t * t * Mathf.PI) * HurtTilt.Value * _hurtSide;
         }
 
+        /// <summary>
+        /// Shake the view for a while (0..1 strength, scaled by cl_shake): an avalanche rumbling down, a slam close by.
+        /// A stronger or longer shake replaces a weaker one in progress.
+        /// </summary>
+        public static void Shake(float strength, float seconds)
+        {
+            PlayerCamera cam = Instance;
+            if (cam == null || strength <= 0f || seconds <= 0f || ShakeAmount.Value <= 0f || UiFeel.Calm) return;
+            float left = cam._shakeLength - cam._shakeTime;
+            if (cam._shakeTime < cam._shakeLength && cam._shakeStrength >= strength && left >= seconds) return;
+            cam._shakeStrength = Mathf.Max(strength, cam._shakeTime < cam._shakeLength ? cam._shakeStrength * (1f - cam._shakeTime / cam._shakeLength) : 0f);
+            cam._shakeTime = 0f;
+            cam._shakeLength = seconds;
+        }
+
+        /// <summary>This frame's shake as a small rotation (degrees: pitch, yaw, roll) and offset (metres); zero when still.</summary>
+        private Vector3 ShakeOffsets(float dt, out Vector3 offset)
+        {
+            offset = Vector3.zero;
+            if (_shakeTime >= _shakeLength) return Vector3.zero;
+            _shakeTime += dt;
+            float u = Mathf.Clamp01(_shakeTime / _shakeLength);
+            float envelope = Mathf.Min(1f, _shakeTime / ShakeAttack) * (1f - u) * (1f - u);
+            float a = _shakeStrength * ShakeAmount.Value * envelope;
+            float t = _shakeTime * ShakeFrequency;
+            float px = Mathf.PerlinNoise(t, 0.3f) * 2f - 1f, py = Mathf.PerlinNoise(0.7f, t) * 2f - 1f, pr = Mathf.PerlinNoise(t + 5.1f, 9.2f) * 2f - 1f;
+            offset = new Vector3(py, px, 0f) * (a * ShakeMetres);
+            return new Vector3(px * ShakeDegrees, py * ShakeDegrees, pr * ShakeRollDegrees) * a;
+        }
+
         private void OnZoneFeedback(PlayerMotor motor, PlayerMotor.ZoneEvent e)
         {
             if (motor != _target || e == PlayerMotor.ZoneEvent.Checkpoint) return;
@@ -217,8 +253,9 @@ namespace HowToHunt.Player
 
             Vector3 center = _visual.position;
             float feetY = center.y - cfg.Hull(s.Ducked).Y;
-            Quaternion view = Quaternion.Euler(_target.ViewPitch - _recoil + _fallTilt, _target.ViewYaw, -_roll + HurtRoll(dt) + EffectRoll);
-            transform.SetPositionAndRotation(new Vector3(center.x, feetY + _eyeHeight + _kick, center.z) + view * _bob, view);
+            Vector3 shake = ShakeOffsets(dt, out Vector3 shakeOffset);
+            Quaternion view = Quaternion.Euler(_target.ViewPitch - _recoil + _fallTilt + shake.x, _target.ViewYaw + shake.y, -_roll + HurtRoll(dt) + EffectRoll + shake.z);
+            transform.SetPositionAndRotation(new Vector3(center.x, feetY + _eyeHeight + _kick, center.z) + view * (_bob + shakeOffset), view);
             _recoil = Mathf.MoveTowards(_recoil, 0f, dt * (6f + _recoil * 8f));
 
             // A framed shot: blend from the eyes to its pose (smooth in and out, respects reduce motion).

@@ -194,6 +194,15 @@ The hunt itself gets more physical and the prey smarter. Grind goes up.
 | 6 | Any explosion on the peak's snow (grenade launcher, cluster, plasma) sets off an avalanche there | "trigger avalanches with the grenade launcher, or explosive things" |
 | 7 | Fixed: a bend's join was measured on one side only (now numerically, both faces), and the pitched ramps sat ~2 m further down the course than described | found by the route pilot |
 
+## Phase 6.14: the Yeti, climbing ropes, warned avalanches (done 2026-12-01, awaiting the owner's play test)
+| # | Change | Owner request |
+|---|---|---|
+| 1 | The storm's wind is quieter again (its level x0.4; cl_storm_wind keeps its value: config.cfg already held it) | "lower the wind in the mountain biome" |
+| 2 | An avalanche rumbles from where it lets go (heard far down the mountain) and shakes the view a little (the closer, the more; cl_shake), 1.5 s before the snow lets go | "a little shake and a little sound from the mountain to warn the player" |
+| 3 | Shooting a snowball or an avalanche block bursts it (one bullet; a blast bursts all it reaches): it does no harm | "shoot a snowball and it bursts and can't hurt us" (owner's choice: one bullet for the blocks too) |
+| 4 | Climbing ropes: bought once at an outfitter (no slot), Interact on a teammate to rope up; the one above holds a fall only crouched (standing, they are dragged); hanging, push forward to climb; crouched, hold Interact to hoist; lifted over the edge at the end | "hang on to another player so as not to fall, or to climb back up" (owner's choices: bought, no slot, Interact; mix of holding and bracing) |
+| 5 | The Yeti, the Mountains' boss: always on the summit (back 5 min after it falls), charges whoever climbs up, swipes and slams that throw hunters off the top, a leap, snowballs at the ones further off | "the big boss at the end, a Yeti: it hurts and it can push us into the void" (owner's choice: always on the summit) |
+
 ## Phase 7: traps and bigger prey
 - Traps: place them to hold difficult prey for an easier kill or catch.
 - Strong prey (wolves, bears...) can break out of traps.

@@ -67,6 +67,7 @@ namespace HowToHunt.Player
             public float PushCooldown;
             public float KnockTime;
             public float RopeCooldown;
+            public bool Hanging;
             public Vector3 CheckpointFeet;
             public float CheckpointYaw;
             private uint _tick;
@@ -87,6 +88,7 @@ namespace HowToHunt.Player
                 PushCooldown = s.PushCooldown;
                 KnockTime = s.KnockTime;
                 RopeCooldown = s.RopeCooldown;
+                Hanging = s.Hanging;
                 _tick = 0;
             }
 
@@ -102,6 +104,16 @@ namespace HowToHunt.Player
 
         /// <summary>Host: does this client own snowshoes? Set by the economy (null: everyone may wear them).</summary>
         public static System.Func<int, bool> HostOwnsSnowshoes;
+
+        /// <summary>
+        /// Everyone: the rope this player is tied with this tick (set by the Rope feature, 2026-12-01; null: no ropes).
+        /// Applied after every simulated move (prediction and replays included) against where the partner is now.
+        /// </summary>
+        public delegate bool TetherSource(PlayerMotor me, out TetherLink link);
+        public static TetherSource Tethers;
+
+        /// <summary>The last command simulated for this player (the host reads a hanging climber's forward, a hoister's Interact).</summary>
+        public MoveCmd LastCmd { get; private set; }
 
         private static readonly System.Collections.Generic.List<PlayerMotor> Spawned = new System.Collections.Generic.List<PlayerMotor>(8);
 
@@ -219,6 +231,9 @@ namespace HowToHunt.Player
             // Snowshoes are bought: the host only honours them for hunters who own a pair.
             if (IsServerStarted && cmd.Has(MoveButtons.Snowshoes) && HostOwnsSnowshoes != null && !HostOwnsSnowshoes(OwnerId)) cmd.Buttons &= ~MoveButtons.Snowshoes;
             PlayerMove.Step(ref _state, in cmd, MovementCvars.Config, SimWorld.Current, (float)TimeManager.TickDelta);
+            if (Tethers != null && Tethers(this, out TetherLink link)) Tether.Constrain(ref _state, in link, MovementCvars.Config, SimWorld.Current);
+            else _state.Hanging = false;
+            LastCmd = cmd;
             ZoneEvent zoneEvent = ApplyZones(out float newYaw);
             // Feedback only for real ticks: replays during reconciliation would double the sounds and camera kicks.
             if (state.ContainsTicked() && !state.ContainsReplayed())
@@ -254,6 +269,7 @@ namespace HowToHunt.Player
             _state.PushCooldown = rd.PushCooldown;
             _state.KnockTime = rd.KnockTime;
             _state.RopeCooldown = rd.RopeCooldown;
+            _state.Hanging = rd.Hanging;
             _checkpointFeet = rd.CheckpointFeet;
             _checkpointYaw = rd.CheckpointYaw;
             transform.position = rd.Position;

@@ -18,7 +18,7 @@ namespace HowToHunt.Editor
             { "prey.deer", 18f }, { "prey.boar", 20f }, { "prey.coyote", 12f }, { "prey.old_bear", 40f },
             { "prey.lizard", 4f }, { "prey.scorpion", 3f }, { "prey.rattlesnake", 6f }, { "prey.coral_snake", 4f },
             { "prey.snow_hare", 9f }, { "prey.ptarmigan", 6f }, { "prey.mountain_goat", 20f }, { "prey.snow_fox", 8f },
-            { "prey.grey_wolf", 14f },
+            { "prey.grey_wolf", 14f }, { "prey.yeti", 45f },
         };
 
         private static void BuildFood()

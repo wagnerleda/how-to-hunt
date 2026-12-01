@@ -1,14 +1,16 @@
 using System.Collections.Generic;
 using HowToHunt.Core;
 using HowToHunt.Hunting;
+using HowToHunt.Player;
 using UnityEngine;
 
 namespace HowToHunt.Avalanche
 {
     /// <summary>
     /// Draws the snowballs and avalanche blocks: pooled low-poly orbs that follow the simulation smoothly and roll with
-    /// their speed, a rumble when an avalanche lets go, and a burst of snow puffs when one breaks up. No allocation per
-    /// frame (everything pooled).
+    /// their speed, and a burst of snow puffs when one breaks up. An avalanche is announced (2026-12-01): a deep rumble
+    /// from where it lets go, heard far down the mountain, and a small shake of the view the closer you are. No
+    /// allocation per frame (everything pooled).
     /// </summary>
     public sealed class SnowballRenderer : MonoBehaviour
     {
@@ -30,6 +32,11 @@ namespace HowToHunt.Avalanche
         private const int PuffCount = 96, PuffsPerBreak = 8;
         private const float Follow = 22f;           // how fast the drawn ball catches up with the simulated one
         private const float RumbleRange = 90f;
+        // The avalanche's rumble: loud near, still heard across the mountain (3D, from where the snow lets go).
+        private const int RumbleVoices = 3;
+        private const float RumbleNear = 30f, RumbleFar = 420f;
+        // The shake: full within ShakeNear of the avalanche, gone beyond ShakeFar; small even at full (a warning).
+        private const float ShakeNear = 40f, ShakeFar = 220f, ShakeStrength = 0.7f;
 
         private readonly List<Shown> _shown = new List<Shown>(64);
         private readonly Stack<Transform> _free = new Stack<Transform>(64);
@@ -37,6 +44,8 @@ namespace HowToHunt.Avalanche
         private int _nextPuff;
         private Material _snow;
         private Mesh _orb;
+        private readonly AudioSource[] _rumble = new AudioSource[RumbleVoices];
+        private int _nextRumble;
 
         private void Awake()
         {
@@ -44,6 +53,22 @@ namespace HowToHunt.Avalanche
             _orb = ExplosionFx.OrbMesh;
             Snowballs.Spawned += OnSpawned;
             Snowballs.Ended += OnEnded;
+            Snowballs.AvalancheWarned += OnAvalancheWarned;
+            AudioClip rumble = ProceduralSounds.Rumble();
+            for (int i = 0; i < RumbleVoices; i++)
+            {
+                var go = new GameObject("Avalanche Rumble");
+                go.transform.SetParent(transform, false);
+                AudioSource a = go.AddComponent<AudioSource>();
+                a.clip = rumble;
+                a.playOnAwake = false;
+                a.spatialBlend = 1f;
+                a.rolloffMode = AudioRolloffMode.Logarithmic;
+                a.minDistance = RumbleNear;
+                a.maxDistance = RumbleFar;
+                a.dopplerLevel = 0f;
+                _rumble[i] = a;
+            }
             for (int i = 0; i < PuffCount; i++)
             {
                 Transform t = MakeOrb("Snow Puff");
@@ -56,6 +81,22 @@ namespace HowToHunt.Avalanche
         {
             Snowballs.Spawned -= OnSpawned;
             Snowballs.Ended -= OnEnded;
+            Snowballs.AvalancheWarned -= OnAvalancheWarned;
+        }
+
+        /// <summary>An avalanche is about to let go up there: hear it rumble from that spot, feel it if you are near.</summary>
+        private void OnAvalancheWarned(Vector3 at, float seconds)
+        {
+            AudioSource a = _rumble[_nextRumble];
+            _nextRumble = (_nextRumble + 1) % RumbleVoices;
+            a.transform.position = at;
+            a.volume = 1f; // (the master volume is the listener's)
+            a.Play();
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            float d = Vector3.Distance(cam.transform.position, at);
+            float k = 1f - Mathf.Clamp01((d - ShakeNear) / (ShakeFar - ShakeNear));
+            if (k > 0f) PlayerCamera.Shake(ShakeStrength * k, seconds);
         }
 
         private Transform MakeOrb(string name)
@@ -77,9 +118,8 @@ namespace HowToHunt.Avalanche
             t.position = p;
             t.localScale = Vector3.one * (2f * b.Body.Radius);
             _shown.Add(new Shown { Ball = b, Tf = t, Pos = p });
-            // A warning: an avalanche rumbles, a snowball thumps as it breaks off.
-            if (b.Avalanche) PlayNear("impactSoft_heavy", p, 1f, 0.35f);
-            else PlayNear("impactSoft_medium", p, 0.7f, 0.5f);
+            // A snowball thumps as it breaks off (an avalanche has rumbled already).
+            if (!b.Avalanche) PlayNear("impactSoft_medium", p, 0.7f, 0.5f);
         }
 
         private void OnEnded(Snowball b)

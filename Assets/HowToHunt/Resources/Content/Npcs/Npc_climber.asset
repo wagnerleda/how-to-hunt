@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: HowToHunt.Economy::HowToHunt.Economy.NpcDefinition
   _key: npc.climber
   _displayName: Pema
-  _description: Fixed the ropes up the peak. Sits by the fire at Storm Camp, mending gloves.
+  _description: Has climbed the peak more times than anyone. Sits by the fire at Storm Camp, mending gloves.
   Role: Climber
   Greetings:
-  - The ropes? I put them there. Look up, push on, don't let go.
-  - Jump off a rope and you fall. Remember that.
-  - The top is ice, mostly. Find the dark rock if you want to stand still.
-  Idle: Crouch on a rope and you slide down fast. Handy, and terrifying.
+  - Go up roped to a friend. When one falls, the other crouches and holds.
+  - Hanging? Push on and climb the rope, or let your partner hoist you.
+  - The top is ice, mostly. Find the dark rock if you want to stand still. And watch for the Yeti.
+  Idle: Stand up while your partner hangs off the rope and you both go down. Crouch!
   Station: 0
   HasStation: 0
   Activity: 3

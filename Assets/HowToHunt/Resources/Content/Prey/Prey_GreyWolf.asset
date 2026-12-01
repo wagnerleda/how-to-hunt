@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: HowToHunt.Hunting::HowToHunt.Hunting.PreyDefinition
   _key: prey.grey_wolf
   _displayName: Grey Wolf
-  _description: Hunts in packs of three and comes for you on sight in the storm (12 damage a bite). Stand your ground together, or run for the ropes.
+  _description: Hunts in packs of three and comes for you on sight in the storm (12 damage a bite). Stand your ground together, or run.
   Allowed: 2
   MaxHealth: 55
   CaptureDifficulty: 99
@@ -75,6 +75,7 @@ MonoBehaviour:
   EnrageBelow: 0
   EnrageTempo: 0.75
   EnrageSpeed: 1.1
+  ArenaRadius: 0
   IsBoss: 0
   BossTitle: 
   BossRewardCoins: 0

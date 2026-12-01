@@ -169,7 +169,7 @@ namespace HowToHunt.Editor
             });
 
             Asset<PreyDefinition>("Prey/Prey_GreyWolf", "prey.grey_wolf", "Grey Wolf",
-                "Hunts in packs of three and comes for you on sight in the storm (12 damage a bite). Stand your ground together, or run for the ropes.", p =>
+                "Hunts in packs of three and comes for you on sight in the storm (12 damage a bite). Stand your ground together, or run.", p =>
             {
                 p.Allowed = TakedownMethods.Kill;
                 p.MaxHealth = 55f;
@@ -215,6 +215,73 @@ namespace HowToHunt.Editor
                 p.StackSize = 1;
                 p.Voice = PreyVoice.Grunt;
             });
+
+            // The Mountains' boss (owner, 2026-12-01): the Yeti, always on the summit, back a few minutes after it falls.
+            // It hurts, and above all it throws you: swipes and slams on the ice send hunters off the top.
+            Asset<PreyDefinition>("Prey/Prey_Yeti", "prey.yeti", "Yeti",
+                "The summit's boss, always waiting in the ice arena on the top: it charges whoever climbs up. 30-damage swipes that throw you across the ice, a ground slam every third strike (35 damage, everyone near is hurled outward: off the top if you are near the lip), a leap at hunters who keep their distance, snowballs at the ones further off. 3,500 health; enraged below 40 %. Regains health if everyone leaves. Back five minutes after it falls. Every hunter who hurts it shares the reward.", p =>
+            {
+                p.Allowed = TakedownMethods.Kill;
+                p.MaxHealth = 3500f;
+                p.CaptureDifficulty = 999f;
+                p.MinKillTier = 2;
+                p.OverkillRatio = 100f;  // nothing ruins it
+                p.Hitboxes = new List<HitboxShape>
+                {
+                    new HitboxShape { A = new Vector3(0f, 1.25f, 0f), B = new Vector3(0f, 2.15f, 0.05f), Radius = 0.7f },  // body
+                    new HitboxShape { A = new Vector3(0f, 0.35f, 0f), B = new Vector3(0f, 0.95f, 0f), Radius = 0.5f },     // legs
+                    new HitboxShape { A = new Vector3(0f, 2.5f, 0.2f), B = new Vector3(0f, 2.75f, 0.28f), Radius = 0.33f, WeakPoint = true },
+                };
+                p.BaseValue = 320;
+                p.TrophiesOnKill = 14;
+                p.Movement = PreyMovement.Ground;
+                p.WalkSpeed = 1.4f;
+                p.FleeSpeed = 7f;
+                p.FleeRadius = 0f;
+                p.SightRange = 0f;
+                p.HearingRange = 0f;     // guns don't scare it
+                p.CalmDownSeconds = 6f;
+                p.StunSeconds = 0.08f;   // a flinch, never a stun-lock
+                p.HalfExtents = new Vector3(0.75f, 1.45f, 0.65f);
+                p.Aggression = PreyAggression.Always;
+                p.AggroRange = 45f;      // the whole top
+                p.LeashRadius = 36f;     // hunters on the summit (the course's last slab arrives at the lip)
+                p.ArenaRadius = 29f;     // never runs off the top itself
+                p.AttackRange = 3.1f;
+                p.AttackWindup = 0.6f;   // it raises both arms: time to back off or jump
+                p.AttackCooldown = 1.1f;
+                p.AttackDamage = 30f;
+                p.AttackPush = 18f;      // across the ice: near the lip, off the top
+                p.ChargeSpeed = 7.4f;    // a little more than a run: bunny hop to kite it
+                p.ProvokeSeconds = 12f;
+                p.RegenPerSecond = 90f;
+                p.SlamEvery = 3;         // every third strike: leaps and crashes down on the ice
+                p.SlamRadius = 7f;
+                p.SlamWindup = 1f;
+                p.SlamDamage = 35f;
+                p.SlamPush = 22f;        // everyone near is hurled outward
+                p.SlamDodgeHeight = 0.5f;
+                p.PounceRange = 15f;
+                p.PounceSpeed = 17f;
+                p.PounceWindup = 0.55f;
+                p.PounceCooldown = 5f;
+                p.EnrageBelow = 0.4f;
+                p.EnrageTempo = 0.7f;
+                p.EnrageSpeed = 1.15f;
+                p.WanderRadius = 6f;     // paces the middle of the arena until someone comes up
+                p.IsBoss = true;
+                p.BossTitle = "The Yeti of the Summit";
+                p.BossRewardCoins = 1200;
+                p.BossRewardTrophies = 60;
+                p.Visual = AssetDatabase.LoadAssetAtPath<GameObject>(CreatureModels.PrefabPath("Yeti"));
+                p.VisualScale = 1f;
+                p.Noun = "the Yeti";
+                p.BloodColor = new Color(0.62f, 0.05f, 0.08f);
+                p.GibColor = new Color(0.9f, 0.92f, 0.95f);
+                p.GibCount = 18;
+                p.StackSize = 1;
+                p.Voice = PreyVoice.Roar;
+            });
         }
 
         private static void BuildMountainNpcsAndQuests()
@@ -248,17 +315,32 @@ namespace HowToHunt.Editor
                 u.SoldByGunsmith = false;
             });
 
+            // The climbing rope (owner, 2026-12-01): bought once (it takes no slot), then rope up with a teammate by looking
+            // at them and pressing Interact. Crouch to hold a partner who falls; they climb, or you hoist them. Any outfitter.
+            Asset<UpgradeDefinition>("Upgrades/Upgrade_ClimbingRope", "upgrade.climbing_rope", "Climbing Rope",
+                "Rope up with a teammate (look at them, Interact): crouch to hold them when they fall, hold Interact to hoist them; hanging, push forward to climb.", u =>
+            {
+                u.Tool = null;
+                u.Effect = UpgradeEffect.ClimbingRope;
+                u.Value = 0f;
+                u.CostCoins = 350;
+                u.SortOrder = 195;
+                u.Requires = null;
+                u.Unlisted = false;
+                u.SoldByGunsmith = false;
+            });
+
             NpcDefinition inga = Npc("mountain_trader", "Inga", "Mountain Trader", "Keeps the trading post at Storm Camp, at the foot of the peak. Pays three times the Plains price: almost nobody comes up here.", CampStationKind.Sell,
                 "You came down that slide in this weather? Sit, warm up.",
                 "Furs sell well up here. Bring white ones.",
                 "Stay near the fire when the wind howls. That's the wolves.");
-            inga.Idle = "The ropes go all the way up. Nobody who went to the top came back with a story they wanted to tell.";
+            inga.Idle = "Something big and white lives on the top. The ones it threw off came down faster than they went up.";
             Voice(inga, 1.05f, "[shout] Mountain prices! Three times the Plains!", "Keep your hands warm.", "[think] Storm's getting worse...");
-            NpcDefinition pema = NpcAbout("climber", "Pema", "Climber", "Fixed the ropes up the peak. Sits by the fire at Storm Camp, mending gloves.", NpcActivity.Whittle,
-                "The ropes? I put them there. Look up, push on, don't let go.",
-                "Jump off a rope and you fall. Remember that.",
-                "The top is ice, mostly. Find the dark rock if you want to stand still.");
-            pema.Idle = "Crouch on a rope and you slide down fast. Handy, and terrifying.";
+            NpcDefinition pema = NpcAbout("climber", "Pema", "Climber", "Has climbed the peak more times than anyone. Sits by the fire at Storm Camp, mending gloves.", NpcActivity.Whittle,
+                "Go up roped to a friend. When one falls, the other crouches and holds.",
+                "Hanging? Push on and climb the rope, or let your partner hoist you.",
+                "The top is ice, mostly. Find the dark rock if you want to stand still. And watch for the Yeti.");
+            pema.Idle = "Stand up while your partner hangs off the rope and you both go down. Crouch!";
             Voice(pema, 0.95f, "[think] Another knot to tie...", "Wind's from the north again.", "[whisper] Something big lives up there.");
 
             PreyDefinition hare = AssetDatabase.LoadAssetAtPath<PreyDefinition>(ContentDir + "/Prey/Prey_SnowHare.asset");

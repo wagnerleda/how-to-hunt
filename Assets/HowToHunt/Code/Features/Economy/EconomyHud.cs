@@ -22,6 +22,7 @@ namespace HowToHunt.Economy
         private Component _promptWanderer;
         private bool _promptCook;
         private ItemStack _promptHand;
+        private string _promptRope;
         private readonly ModifierStack _scratch = new ModifierStack();
 
         private void Awake()
@@ -156,6 +157,7 @@ namespace HowToHunt.Economy
                         HuntFeedback.Message($"{u.Tool.DisplayName} unlocked: it's in your inventory bar.");
                     if (u.Effect == UpgradeEffect.InventorySlots) HuntFeedback.Message($"+{u.Value:0} inventory slots.");
                     if (u.Effect == UpgradeEffect.ColdProtection) HuntFeedback.Message("Down jacket on: the mountain's cold can't get to you now.");
+                    if (u.Effect == UpgradeEffect.ClimbingRope) HuntFeedback.Message($"Climbing rope bought: look at a teammate and press {KeyBindings.DisplayName(GameAction.Interact)} to rope up.");
                     if (u.Effect == UpgradeEffect.Snowshoes) HuntFeedback.Message("Snowshoes on: no more sliding on ice or steep snow. Crouch to glide when you want to.");
                     if (u.IsBait && u.Summons != null) HuntFeedback.Message($"You set out the {u.DisplayName}. {u.Summons.BossTitle} is coming out of its den!", warning: true);
                     break;
@@ -215,22 +217,27 @@ namespace HowToHunt.Economy
             bool cook = me != null && !Game.UiHasFocus && item == null && station == null && inHand.Kind == ItemKind.Prey && !inHand.Captured && !inHand.Cooked
                         && CookingFire.Near(me.transform.position) != null;
             if (cook) wanderer = null;
+            // A teammate you look at (the Rope feature: rope up, untie), or the one hanging on your rope (hoist).
+            string rope = me != null && !Game.UiHasFocus && item == null && station == null && !cook && TeammatePrompt != null ? TeammatePrompt() : null;
+            if (rope != null) wanderer = null;
             int bag = EconomyNet.Local.Inventory.PreyCount;
-            if (item != _promptItem || station != _promptStation || bag != _promptBag || wanderer != _promptWanderer || cook != _promptCook || !inHand.Equals(_promptHand))
+            if (item != _promptItem || station != _promptStation || bag != _promptBag || wanderer != _promptWanderer || cook != _promptCook || !inHand.Equals(_promptHand) || !ReferenceEquals(rope, _promptRope))
             {
+                _promptRope = rope;
                 _promptCook = cook;
                 _promptHand = inHand;
                 _promptItem = item;
                 _promptStation = station;
                 _promptBag = bag;
                 _promptWanderer = wanderer;
-                string text = cook ? CookPrompt(inHand) : item != null ? PromptFor(item) : station != null ? PromptFor(station) : wanderer != null ? (TotemPrompt != null && TotemPrompt(wanderer) is string t ? t : WandererPrompt?.Invoke(wanderer)) : null;
+                string text = cook ? CookPrompt(inHand) : item != null ? PromptFor(item) : station != null ? PromptFor(station) : rope != null ? rope : wanderer != null ? (TotemPrompt != null && TotemPrompt(wanderer) is string t ? t : WandererPrompt?.Invoke(wanderer)) : null;
                 if (text != null) _prompt.SetText(text);
                 _prompt.gameObject.SetActive(text != null);
             }
 
             if (!KeyBindings.WasPressedThisFrame(GameAction.Interact)) return;
             if (cook) { EconomyNet.RequestCook(hand); return; }
+            if (rope != null && TeammateInteract != null && TeammateInteract()) return;
             if (wanderer != null && UseTotem != null && UseTotem(wanderer)) return;
             if (wanderer != null && TalkToWanderer != null && TalkToWanderer(wanderer)) return;
             if (item == null && station != null && TalkAt != null && TalkAt(station)) return; // the stall's NPC takes it from here
@@ -278,6 +285,12 @@ namespace HowToHunt.Economy
         public static System.Func<Component, bool> TalkToWanderer;
         /// <summary>Set by the NPC feature: the prompt near a stall with someone at it ("[E] Talk to Tomas").</summary>
         public static System.Func<CampStation, string> TalkPrompt;
+        /// <summary>
+        /// Set by the Rope feature (2026-12-01): the prompt for the teammate you look at or the one hanging on your rope
+        /// ("[E] Rope up with Kim", null: nothing; the same string while nothing changes), and acting on it (true: handled).
+        /// </summary>
+        public static System.Func<string> TeammatePrompt;
+        public static System.Func<bool> TeammateInteract;
         /// <summary>Set by the Travel feature: a totem within reach of a point (null: none), its prompt (null: not a totem) and consulting it.</summary>
         public static System.Func<Vector3, Component> NearbyTotem;
         public static System.Func<Component, string> TotemPrompt;

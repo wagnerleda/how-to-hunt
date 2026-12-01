@@ -148,7 +148,7 @@ namespace HowToHunt.Sim.Movement
             {
                 s.GroundTime = 0f;
                 if (s.KnockTime > 0f) s.KnockTime = MathF.Max(0f, s.KnockTime - dt); // knocked back: no steering
-                else AirAccelerate(ref s.Velocity, wishDir, wishSpeed, cfg, dt);
+                else if (!s.Hanging) AirAccelerate(ref s.Velocity, wishDir, wishSpeed, cfg, dt); // hanging on a partner's rope, forward climbs instead (Tether)
                 s.Velocity.Y -= cfg.Gravity * dt * 0.5f;
                 fallSpeed = -s.Velocity.Y; // before the floor clips it away
                 FlyMove(ref s.Position, ref s.Velocity, ext, world, dt, airborne: true);

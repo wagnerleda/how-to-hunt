@@ -46,6 +46,11 @@ namespace HowToHunt.Player
         public static readonly FloatCvar GlideFriction = new FloatCvar("sv_glide_friction", D.GlideFriction, "Friction while gliding on snow, as a share of normal ground.", Sv, 0f, 1f);
         public static readonly FloatCvar GlideAccelerate = new FloatCvar("sv_glide_accelerate", D.GlideAccelerate, "Steering grip while gliding on snow, as a share of normal ground.", Sv, 0f, 1f);
         public static readonly FloatCvar GlideSteep = new FloatCvar("sv_glide_steep", D.GlideAutoNormalY, "Snow steeper than this (ground normal height: 0.82 is about 35 degrees) glides you down by itself, unless you wear snowshoes.", Sv, 0f, 1f);
+        // A rope between two players (2026-12-01, Sim/Movement/Tether.cs).
+        public static readonly FloatCvar TetherDrag = new FloatCvar("sv_tether_drag", D.TetherDragSpeed, "Roped to someone hanging below you and standing: you are dragged toward the edge this fast, m/s (crouch to hold).", Sv, 0f, 20f);
+        public static readonly FloatCvar TetherBackOff = new FloatCvar("sv_tether_backoff", D.TetherHoistWalkSpeed, "Crouched and holding someone hanging on your rope: how fast you can still back off (hoisting them), m/s.", Sv, 0f, 10f);
+        public static readonly FloatCvar TetherMinLength = new FloatCvar("sv_tether_min_length", D.TetherMinLength, "The shortest the rope gets when climbed or hoisted, m: there, the hanging one is lifted over the edge.", Sv, 0.5f, 5f);
+        public static readonly FloatCvar TetherMantle = new FloatCvar("sv_tether_mantle", D.TetherMantleSpeed, "Upward speed that lifts a climbed or hoisted partner over the edge, m/s.", Sv, 0f, 20f);
         public static readonly BoolCvar ServerAutoHop = new BoolCvar("sv_autobunnyhopping", false, "Force auto-hop for everyone.", Sv);
         public static readonly IntCvar ReconcileInterval = new IntCvar("sv_reconcile_interval", 3, "Host sends movement corrections every N ticks (1 = every tick).", CvarFlags.Replicated, 1, 16);
         public static readonly BoolCvar ClientAutoHop = new BoolCvar("cl_autohop", false, "Accessibility: hold jump to keep hopping.", CvarFlags.Archive);
@@ -55,10 +60,12 @@ namespace HowToHunt.Player
         public static readonly FloatCvar BotSide = new FloatCvar("cl_bot_side", 0f, "Test: constant strafe input -1..1.", CvarFlags.None, -1f, 1f);
         public static readonly FloatCvar BotYawSpeed = new FloatCvar("cl_bot_yawspeed", 0f, "Test: constant turn rate, degrees/s.", CvarFlags.None, -720f, 720f);
         public static readonly BoolCvar BotJump = new BoolCvar("cl_bot_jump", false, "Test: hold jump (auto-hop).");
+        public static readonly BoolCvar BotDuck = new BoolCvar("cl_bot_duck", false, "Test: hold crouch (holding a roped partner).");
+        public static readonly BoolCvar BotInteract = new BoolCvar("cl_bot_interact", false, "Test: hold Interact (hoisting a roped partner).");
 
         public static void Register(ConsoleSystem console)
         {
-            foreach (FloatCvar c in new[] { Gravity, Friction, StopSpeed, Accelerate, AirAccelerate, AirSpeedCap, MaxSpeed, LandGrace, LandGraceFriction, SprintFactor, SprintStamina, StaminaRegen, WaterSpeed, ThrowSlow, LoadSlow, MaxPush, PushInterval, JumpSpeed, MaxVelocity, Standable, StepHeight, IceFriction, IceAccelerate, RopeSpeed, RopeJumpOff, RopeRegrab, GlideFriction, GlideAccelerate, GlideSteep })
+            foreach (FloatCvar c in new[] { Gravity, Friction, StopSpeed, Accelerate, AirAccelerate, AirSpeedCap, MaxSpeed, LandGrace, LandGraceFriction, SprintFactor, SprintStamina, StaminaRegen, WaterSpeed, ThrowSlow, LoadSlow, MaxPush, PushInterval, JumpSpeed, MaxVelocity, Standable, StepHeight, IceFriction, IceAccelerate, RopeSpeed, RopeJumpOff, RopeRegrab, GlideFriction, GlideAccelerate, GlideSteep, TetherDrag, TetherBackOff, TetherMinLength, TetherMantle })
             {
                 console.Register(c);
                 c.Changed += _ => Apply();
@@ -71,6 +78,8 @@ namespace HowToHunt.Player
             console.Register(BotSide);
             console.Register(BotYawSpeed);
             console.Register(BotJump);
+            console.Register(BotDuck);
+            console.Register(BotInteract);
             Apply();
         }
 
@@ -107,6 +116,10 @@ namespace HowToHunt.Player
             c.GlideFriction = GlideFriction;
             c.GlideAccelerate = GlideAccelerate;
             c.GlideAutoNormalY = GlideSteep;
+            c.TetherDragSpeed = TetherDrag;
+            c.TetherHoistWalkSpeed = TetherBackOff;
+            c.TetherMinLength = TetherMinLength;
+            c.TetherMantleSpeed = TetherMantle;
         }
     }
 }

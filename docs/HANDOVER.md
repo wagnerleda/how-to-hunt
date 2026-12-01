@@ -12,7 +12,8 @@ attachments, do quests for camp characters, and reach new biomes through movemen
 **Plains** (start, camp, lab gate), the **Pine Forest** (reached by surfing three ramps; the Old Bear boss) and the
 **Red Desert** (reached by a much harder five-ramp surf route once the bear has fallen; snakes and scorpions with venom)
 and the **Mountains** (always open: a long 23-ramp surf route without checkpoints from the desert's south rim; the cold
-kills without a down jacket; a hard jump course spirals to the summit while snowballs and avalanches roll down).
+kills without a down jacket; a hard jump course spirals to the summit while snowballs and avalanches roll down; the Yeti
+waits on the top; two hunters can rope up).
 The **movement lab** next to the Plains is the test zone (courses, the full Armory, test pads to every map). A sacred **totem** by every camp takes players to any region they have discovered.
 
 ## Where things are
@@ -110,6 +111,26 @@ body that returns a string). That is how most verification here is done (telepor
   (`PlayerTools.HostExplosion`). Hits (host): knocked downhill (`PlayerMotor.HostKnock`) and hurt. `AvalancheSlope`
   (Core/World, on the Mountains root) says where the peak is and finds the slope above a point. Cheat: `avalanche`.
   `SnowballRenderer` draws pooled orbs (`FX/M_Cloud`) and puffs. Tests: `SnowballTests`.
+  Since 2026-12-01: an avalanche is announced (`AvalancheWarningBroadcast`, `Snowballs.AvalancheWarned`): a deep rumble
+  (`ProceduralSounds.Rumble`, 3D from where it lets go, heard ~400 m) and `PlayerCamera.Shake` (cl_shake, off with
+  ui_reduce_motion) by distance, the blocks letting go `sv_avalanche_warning` s later (an explosion's: sooner). A bullet
+  bursts the first snowball or block on its path (`PlayerTools.HostShotBlocker`, set by `Snowballs.HostShot`; it stops
+  the bullet, an explosive round goes off there) and a blast bursts all it reaches. The Yeti, chasing someone, lobs a
+  snowball at the nearest hunter 9-40 m away every `sv_yeti_throw_interval` s.
+- **The Yeti** (`prey.yeti`, `GeneratedContent.Mountains.cs`, model `CreatureModels.Yeti`): the Mountains' boss, a
+  non-summoned spawner in the summit arena (`BuildSummit`, back 300 s after it falls). The bear's fighting brain (swipe,
+  slam every third strike, pounce, enrage) with big pushes (18 swipe, 22 slam: off the top on the ice) and
+  `PreyDefinition.ArenaRadius` (new: `PreyBrain.Move` keeps it within 29 m of home, so it never runs off the top itself).
+- **Climbing ropes** (`Features/Rope`, `Sim/Movement/Tether.cs`, 2026-12-01): the Climbing Rope upgrade
+  (`UpgradeEffect.ClimbingRope`, 350 c, no slot). Look at a teammate within `sv_rope_reach` and press Interact
+  (`RopeInteraction` through `EconomyHud.TeammatePrompt`/`TeammateInteract`) to rope up; again to untie (both standing).
+  The host keeps the pairs and how much rope is out (`Ropes`, `RopePairBroadcast`); every machine applies the rope to
+  every player after their move (`PlayerMotor.Tethers` → `Tether.Constrain`): hanging, you are held (no air steering,
+  `MoveState.Hanging`); your partner on the ground holds you only crouched (standing, `sv_tether_drag` pulls them to the
+  edge). Taking rope in: the hanging one pushes forward (`sv_rope_climb`), the holder holds Interact crouched
+  (`MoveButtons.Interact`, `sv_rope_hoist`); at `sv_tether_min_length` they are lifted over the edge. `RopeRenderer`
+  draws it, `RopeHud` tells you what to do. Tests: `TetherTests` (hang, drag, climb onto a ledge, no allocation). The
+  two-player network part was checked with the editor as host and a build as the second hunter (see PLAN 6.14).
 - **Cold** (`Core/World/ColdArea.cs`, `PlayerHealth.HostColdTick`): inside a `ColdArea` (the whole Mountains map)
   without a `UpgradeEffect.ColdProtection` upgrade (the Down Jacket, 450 c) and away from a cooking fire, the chill
   rises over `sv_cold_freeze_time`, then `sv_cold_damage` per second until you are down; it thaws over
@@ -162,11 +183,14 @@ body that returns a string). That is how most verification here is done (telepor
 | Plains | x -100..100, z 115..315, camp (-30, 0, 135) | start |
 | Pine Forest | x 365..485, z 167..287, y -50, camp (392, -50, 203) | east trail (quest "Beyond the Trees") then three surf ramps |
 | Red Desert | x 380..520, z -341..-201, y -178, camp (410, -178, -231) | forest south trail (Old Bear dead) then five hard surf ramps; lab test pad |
-| Mountains | x 99..819, z -2153..-1433, floor y ~-678, peak centre (459, -1793), summit y ~-508, Storm Camp (419, -678, -1493) | desert south trail (always open) then the 23-ramp route down the ravine (no checkpoints); lab test pad; the summit by the hard jump course, under snowballs and avalanches; the cold kills without a down jacket |
+| Mountains | x 99..819, z -2153..-1433, floor y ~-678, peak centre (459, -1793), summit y ~-508, Storm Camp (419, -678, -1493) | desert south trail (always open) then the 23-ramp route down the ravine (no checkpoints); lab test pad; the summit by the hard jump course (rope up with a friend), under snowballs and avalanches; the Yeti on the top; the cold kills without a down jacket |
 
 ## Open issues and next steps (as of 2026-11-24)
-- **Not yet played by the owner**: everything in PLAN Phases 6.2b-6.13 (bear, armory, shop, desert, routes, poison,
-  ..., the long surf route, the hard summit course, the cold, snowballs and avalanches). Ask for their play test before building on it. The summit course
+- **Not yet played by the owner**: everything in PLAN Phases 6.2b-6.14 (bear, armory, shop, desert, routes, poison,
+  ..., the long surf route, the hard summit course, the cold, snowballs and avalanches, the Yeti, climbing ropes).
+- **config.cfg holds every archived cvar**, defaults included (`ConsoleSystem.WriteArchive`, despite its old comment):
+  a new default never reaches an existing install. To change how a setting sounds or feels for everyone, scale it in
+  code (the storm wind's `WindGain`, 2026-12-01) or rename the cvar. Ask for their play test before building on it. The summit course
   was tuned with a pilot, not a person: its gaps may need easing (or hardening) after the owner tries it.
 - **Performance (open)**: the owner still feels freezes. ADR 0013's follow-up has the latest `perf_bench` numbers:
   averages fine, 30-40 ms stalls on camera moves with the render thread waiting on the main thread (cause not found

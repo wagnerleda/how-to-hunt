@@ -287,7 +287,13 @@ namespace HowToHunt.Editor
                 }
 
             // No wall round the lip (owner, 2026-11-29): you can glide off the top and all the way down.
+
+            // The Yeti (owner, 2026-12-01): always up here, charges whoever climbs up, back five minutes after it falls.
+            // Its ArenaRadius keeps it on the ice; its swipes and slams throw hunters off the top.
+            Spawner(summit, "Yeti", "prey.yeti", new Vector3(c.x, SummitY + 0.3f, c.z), 1, 4f, YetiRespawnSeconds);
         }
+
+        private const float YetiRespawnSeconds = 300f;
 
         // --- trees, rocks, animals ----------------------------------------------------------------------------------
 

@@ -504,6 +504,14 @@ namespace HowToHunt.Hunting
             }
         }
 
+        /// <summary>
+        /// Host: something else a bullet can hit on its way (the Mountains' snowballs, 2026-12-01). Given this tick's path
+        /// (start, unit direction, length up to whatever else it would hit), returns how far along it was stopped, or -1;
+        /// the owner of the thing deals with what it does (a snowball bursts).
+        /// </summary>
+        public delegate float ShotBlocker(Vector3 from, Vector3 dir, float length);
+        public static ShotBlocker HostShotBlocker;
+
         /// <summary>One flight step. False once the bullet hit something or flew its range.</summary>
         private bool StepBullet(ref HostBullet hb, float dt)
         {
@@ -514,6 +522,19 @@ namespace HowToHunt.Hunting
                 ToolResolver.PreyLag = hb.PreyLag;
                 ToolResolver.IgnoreClient = Owner.ClientId;
                 ToolResolver.Target target = ToolResolver.Find(hb.Tool, length, f, d.ToUnity(), hb.Tick);
+                if (HostShotBlocker != null)
+                {
+                    Vector3 dir = d.ToUnity();
+                    float reach = target.Kind != ToolResolver.TargetKind.None ? Vector3.Dot(target.Point - f, dir) : length;
+                    float stop = HostShotBlocker(f, dir, reach);
+                    if (stop >= 0f)
+                    {
+                        Vector3 at = f + dir * stop;
+                        if (hb.Radius > 0f) Explode(hb, at);
+                        else HostToolReached?.Invoke(hb.Tool, hb.Start, hb.Dir, hb.Body.Travelled - length + stop);
+                        return false;
+                    }
+                }
                 if (target.Kind != ToolResolver.TargetKind.None && hb.Radius > 0f)
                 {
                     Explode(hb, target.Point);

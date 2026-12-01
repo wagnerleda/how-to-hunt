@@ -100,6 +100,8 @@ namespace HowToHunt.Hunting
         public float EnrageTempo = 0.75f;
         [Tooltip("Enraged: charge and pounce speed x this.")]
         public float EnrageSpeed = 1.1f;
+        [Tooltip("Never further than this from its spawner, whatever it does (0 = no limit): a boss on a wall-less summit stops at the lip.")]
+        public float ArenaRadius;
 
         [Header("Boss")]
         [Tooltip("A boss: health bar for everyone nearby, announced when it wakes and falls, and every hunter who hurt it shares the reward.")]
@@ -169,6 +171,7 @@ namespace HowToHunt.Hunting
             EnrageBelow = EnrageBelow,
             EnrageTempo = EnrageTempo,
             EnrageSpeed = EnrageSpeed,
+            ArenaRadius = ArenaRadius,
         };
 
         private HitCapsule[] _capsules;

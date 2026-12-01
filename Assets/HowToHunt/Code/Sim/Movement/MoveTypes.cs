@@ -20,6 +20,8 @@ namespace HowToHunt.Sim.Movement
         LoadHigh = 1 << 5,
         /// <summary>Wearing snowshoes (owner, 2026-11-29): no slipping on ice, no gliding down steep snow unless you crouch.</summary>
         Snowshoes = 1 << 6,
+        /// <summary>Interact held this tick (2026-12-01: hoisting a partner hanging on your rope; the host decides what it does).</summary>
+        Interact = 1 << 7,
     }
 
     public enum MoveMode : byte
@@ -84,8 +86,10 @@ namespace HowToHunt.Sim.Movement
         public float PushCooldown;
         /// <summary>Seconds left knocked back (a cactus prick): no air control, so the shove carries you off.</summary>
         public float KnockTime;
-        /// <summary>Seconds before a rope can be grabbed again after jumping off one.</summary>
+        /// <summary>Seconds before a rope can be grabbed again after jumping off one (also: after a hoist over an edge).</summary>
         public float RopeCooldown;
+        /// <summary>Hanging on a partner's rope (Tether): no air steering, forward climbs.</summary>
+        public bool Hanging;
 
         // Derived/feedback fields (not needed to resume simulation).
         /// <summary>Normal of the surface under or against the player (for surf/feel feedback).</summary>
@@ -163,6 +167,15 @@ namespace HowToHunt.Sim.Movement
         public float GlideAccelerate = 0.12f;
         /// <summary>Snow steeper than this (ground normal Y; 0.82 is about 35 degrees) glides you down by itself.</summary>
         public float GlideAutoNormalY = 0.82f;
+        /// <summary>
+        /// A rope between two players (Tether, owner 2026-12-01): a standing partner of someone hanging is dragged toward
+        /// them at this speed (crouch to hold); crouched, you can still back off this fast (hoisting them); when the rope is
+        /// taken all the way in (to TetherMinLength), the hanging one is lifted over the edge at TetherMantleSpeed.
+        /// </summary>
+        public float TetherDragSpeed = 3f;
+        public float TetherHoistWalkSpeed = 1.5f;
+        public float TetherMinLength = 1.2f;
+        public float TetherMantleSpeed = 6.2f;
 
         public Vector3 Hull(bool ducked) => ducked ? new Vector3(HullHalfExtents.X, DuckHalfHeight, HullHalfExtents.Z) : HullHalfExtents;
 

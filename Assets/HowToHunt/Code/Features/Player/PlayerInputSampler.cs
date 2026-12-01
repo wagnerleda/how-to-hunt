@@ -152,7 +152,7 @@ namespace HowToHunt.Player
                 PlaybackFinished?.Invoke(finished);
             }
 
-            if (MovementCvars.BotForward.Value != 0f || MovementCvars.BotSide.Value != 0f || MovementCvars.BotYawSpeed.Value != 0f || MovementCvars.BotJump.Value)
+            if (MovementCvars.BotForward.Value != 0f || MovementCvars.BotSide.Value != 0f || MovementCvars.BotYawSpeed.Value != 0f || MovementCvars.BotJump.Value || MovementCvars.BotDuck.Value || MovementCvars.BotInteract.Value)
             {
                 MoveCmd bot = BuildBotCmd(tickDelta);
                 bot.Push = TakePush();
@@ -181,6 +181,7 @@ namespace HowToHunt.Player
             if (KeyBindings.IsPressed(GameAction.Jump) || _jumpLatched) cmd.Buttons |= MoveButtons.Jump;
             if (KeyBindings.IsPressed(GameAction.Crouch)) cmd.Buttons |= MoveButtons.Duck;
             if (KeyBindings.IsPressed(GameAction.Sprint)) cmd.Buttons |= MoveButtons.Sprint;
+            if (KeyBindings.IsPressed(GameAction.Interact)) cmd.Buttons |= MoveButtons.Interact; // hoisting a roped partner (the host decides)
             cmd.Buttons |= MoveCmd.LoadButtons(LoadLevel);
             if (Snowshoes) cmd.Buttons |= MoveButtons.Snowshoes;
             if (MovementCvars.ClientAutoHop.Value) cmd.Buttons |= MoveButtons.AutoHop;
@@ -201,7 +202,8 @@ namespace HowToHunt.Player
                 Pitch = Pitch,
                 Forward = MovementCvars.BotForward.Value,
                 Side = MovementCvars.BotSide.Value,
-                Buttons = MoveButtons.AutoHop | (MovementCvars.BotJump.Value ? MoveButtons.Jump : MoveButtons.None),
+                Buttons = MoveButtons.AutoHop | (MovementCvars.BotJump.Value ? MoveButtons.Jump : MoveButtons.None) | (MovementCvars.BotDuck.Value ? MoveButtons.Duck : MoveButtons.None)
+                          | (MovementCvars.BotInteract.Value ? MoveButtons.Interact : MoveButtons.None),
             };
             _jumpLatched = false;
             return cmd;

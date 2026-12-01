@@ -12,7 +12,12 @@ namespace HowToHunt.Core
     public sealed class Snowfall : MonoBehaviour
     {
         public static readonly FloatCvar Amount = new FloatCvar("r_snow", 1f, "Snowstorm flakes, as a multiple of the default (0 = none). Lower is faster.", CvarFlags.Archive, 0f, 2f);
-        public static readonly FloatCvar WindVolume = new FloatCvar("cl_storm_wind", 0.18f, "Volume of the storm's wind (2026-11-29: quieter than the first version).", CvarFlags.Archive, 0f, 1f);
+        public static readonly FloatCvar WindVolume = new FloatCvar("cl_storm_wind", 0.18f, "Volume of the storm's wind (2026-11-29: quieter than the first version; 2026-12-01: quieter again).", CvarFlags.Archive, 0f, 1f);
+
+        // 2026-12-01 (owner: "lower the wind in the mountains"): the level the cvar scales. A gain rather than a new
+        // default because config.cfg already holds every archived cvar (cl_storm_wind "0.18" included): a new default
+        // would never reach an existing install.
+        private const float WindGain = 0.4f;
 
         [Tooltip("Where it snows (the map, with some headroom).")]
         [SerializeField] private Bounds _area;
@@ -101,7 +106,7 @@ namespace HowToHunt.Core
                 Vector3 p = cam.transform.position;
                 _snow.transform.position = new Vector3(p.x - _wind.x * 1.5f, p.y + BoxAbove, p.z - _wind.y * 1.5f); // upwind
             }
-            float v = WindVolume.Value * _strength;
+            float v = WindVolume.Value * WindGain * _strength;
             _windSound.volume = v;
             if (v > 0.001f && !_windSound.isPlaying) _windSound.Play();
             else if (v <= 0.001f && _windSound.isPlaying) _windSound.Stop();
